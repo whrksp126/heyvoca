@@ -4,6 +4,7 @@ import WebView from 'react-native-webview';
 import CookieManager from '@react-native-cookies/cookies';
 import RNBootSplash from 'react-native-bootsplash';
 import handleWebViewMessage from '../handlers/webviewMessageHandler';
+import CompanySplash from '../components/CompanySplash';
 import Config from 'react-native-config';
 import { warmUpHapticEngine } from '../utils/hapticPatternPlayer';
 import { APP_USER_AGENT } from '../utils/appMeta';
@@ -21,7 +22,7 @@ const BOOTSPLASH_TIMEOUT_MS = 8000;
 // 부트스플래시~WebView 첫 신호(webSplashReady) 수신 전 구간의 배경은 시스템·앱 다크모드와
 // 무관하게 항상 라이트(브랜드 컬러)로 고정한다 (③ 요구사항, 유지).
 // WebView 로드 완료(webLoaded=true) 이후에는 아래 SPLASH_BG_DARK로 전환해 앱 다크모드를 따른다.
-const SPLASH_BG_LIGHT = '#FFEEFA';
+const SPLASH_BG_LIGHT = '#FDF8EF';
 const SPLASH_BG_DARK = '#242424';
 // Android 내비 바 뒤 띠 색 — 웹 하단 영역과 이어지도록 웹 --layout-white / --layout-black 과 맞춘다.
 const NAV_BAR_BG_LIGHT = '#FFFFFF';
@@ -48,13 +49,19 @@ const HomeScreen = () => {
   // 중복 hide 방지 가드: 한 번만 실행되도록 보장
   const splashHiddenRef = useRef(false);
 
+  // 앱 시작 스플래시(회사 로고 그리기) — OS 부트스플래시(빈 흰 화면)는 JS 가 뜨자마자 걷고
+  // 같은 흰 판 위에서 로고를 그린다. 로고를 다 그리고 웹이 준비되면(webSplashReady) 판이 걷힌다.
+  const [companyDone, setCompanyDone] = React.useState(false);
+  useEffect(() => {
+    RNBootSplash.hide({ fade: false });
+  }, []);
+
   const hideBootSplash = useCallback(() => {
     if (splashHiddenRef.current) return;
     splashHiddenRef.current = true;
-    // 부트스플래시가 걷히는 시점(webSplashReady 수신 또는 타임아웃 폴백)을 기준으로
+    // 웹 준비 시점(webSplashReady 수신 또는 타임아웃 폴백)을 기준으로
     // "로딩 전 라이트 고정 / 로딩 후 테마 추종" 단계를 전환한다.
     setWebLoaded(true);
-    RNBootSplash.hide({ fade: true });
   }, []);
 
   // 안전장치: 8초 타임아웃 — 웹 신호/onLoadEnd 없이도 스플래시가 남지 않도록 강제 hide
@@ -325,6 +332,7 @@ const HomeScreen = () => {
           <View style={styles.edgeSwipeZone} {...edgeSwipeResponder.panHandlers} />
         )}
       </View>
+      {!companyDone && <CompanySplash ready={webLoaded} onDone={() => setCompanyDone(true)} />}
     </View>
   );
 };
