@@ -165,6 +165,14 @@ const handleWebViewMessage = async (
         StatusBar.setBarStyle(messageData.style, true);
         break;
 
+      case 'widgetUpdate': {
+        // 홈 화면 위젯 내용 — { kind: 'streak', data: { days, studied_today } } (Android 만, iOS 위젯은 아직)
+        try {
+          if (Platform.OS === 'android') NativeModules.HeyWidget?.update(JSON.stringify(messageData.props || {}));
+        } catch (e) { console.log('[Widget] update 실패', e); }
+        break;
+      }
+
       case 'setNativeTheme': {
         // 웹 localStorage 기준 앱 테마를 네이티브에 동기화한다.
         // (a) 즉시 적용: RN Appearance API로 현재 세션 컬러 스킴 전환

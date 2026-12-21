@@ -37,5 +37,12 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <!-- 홈 화면 위젯(연속 기록) — HeyWidget.kt -->
+    <receiver android:name=".HeyStreakWidget" android:exported="true" android:label="헤이보카 연속 기록">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_info" />
+    </receiver>
   </application>
 </manifest>
