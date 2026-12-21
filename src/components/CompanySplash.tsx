@@ -22,7 +22,7 @@ const RINGS = [
 const DRAW_MS = 1000;
 const FILL_MS = 350;
 const HOLD_MS = 1900; // 다 그린 로고 + 회사명이 머무는 시간
-const MAX_WAIT_MS = 500; // 머문 뒤에도 웹이 준비 안 됐을 때 더 기다리는 상한
+const MAX_WAIT_MS = 1500; // 머문 뒤에도 웹이 준비 안 됐을 때 더 기다리는 상한
 const FADE_MS = 420;
 const BG = '#FBF6EE';
 const INK = '#2F4A3E';
@@ -104,12 +104,11 @@ export default function CompanySplash({ ready, onDone }: Props) {
         </Svg>
       </Animated.View>
       <Animated.View style={{ alignItems: 'center', marginTop: 18, opacity: text, transform: [{ translateY: textY }] }}>
-        <Text style={styles.name}>슬기로운 사업</Text>
-        <Text style={styles.en}>SKYSWARM</Text>
+        <Text style={styles.name}>Seulgiroun</Text>
       </Animated.View>
       </Animated.View>
       <Animated.View style={[styles.foot, { opacity: text }]}>
-        <Text style={styles.copy}>© {YEAR} 슬기로운 사업. All rights reserved.</Text>
+        <Text style={styles.copy}>© {YEAR} Seulgiroun. All rights reserved.</Text>
         {!!VERSION && <Text style={styles.ver}>v{VERSION}</Text>}
       </Animated.View>
     </Animated.View>
@@ -118,7 +117,7 @@ export default function CompanySplash({ ready, onDone }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { backgroundColor: BG, alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 100 },
-  name: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.5 },
+  name: { fontSize: 17, fontWeight: '700', color: INK, letterSpacing: 2.5 },
   en: { marginTop: 4, fontSize: 11, fontWeight: '600', color: SUB, letterSpacing: 3 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 44, alignItems: 'center' },
   copy: { fontSize: 11.5, color: SUB },

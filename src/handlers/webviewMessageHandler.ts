@@ -7,6 +7,7 @@ import { signInWithApple } from '../oauth/appleAuth';
 import { executePurchase } from '../handlers/iapHandler';
 import { saveCookieToAsyncStorage } from '../utils/asyncStorage';
 import { launchImagePicker } from './imagePickerHandler';
+import { startSpeech, stopSpeech } from './speechHandler';
 import { playHapticPattern, warmUpHapticEngine, getHapticCaps } from '../utils/hapticPatternPlayer';
 import messaging from '@react-native-firebase/messaging';
 import analytics from '@react-native-firebase/analytics';
@@ -222,6 +223,14 @@ const handleWebViewMessage = async (
         launchImagePicker(source, webViewRef, lang);
         break;
       }
+
+      // 말로 찾기 — 기기 음성 인식
+      case 'startSpeech':
+        startSpeech(webViewRef, messageData.props?.lang || 'en-US');
+        break;
+      case 'stopSpeech':
+        stopSpeech();
+        break;
 
       // 웹이 정의한 패턴을 그대로 재생 (1.1.2~). props: {events, delayMs?(0~500), cancelPrevious?}
       case 'haptic_pattern': {

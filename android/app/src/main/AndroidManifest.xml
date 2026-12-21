@@ -2,6 +2,13 @@
   xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- 말로 찾기: Android 11+ 에서 기기 음성 인식 서비스를 찾으려면 필요 -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+  </queries>
   <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
   <uses-feature
     android:name="android.hardware.camera"
