@@ -97,5 +97,17 @@
 			<string>f38h382jlk.skadnetwork</string>
 		</dict>
 	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Jua-Regular.ttf</string>
+		<string>Pretendard-Regular.ttf</string>
+		<string>Pretendard-Medium.ttf</string>
+		<string>Pretendard-SemiBold.ttf</string>
+		<string>Pretendard-Bold.ttf</string>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.ghmate.heyvoca.state</string>
+	</array>
 </dict>
 </plist>

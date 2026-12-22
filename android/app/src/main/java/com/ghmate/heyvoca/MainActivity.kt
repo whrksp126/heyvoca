@@ -28,6 +28,7 @@ class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     HeyLaunchModule.restored = savedInstanceState != null
+    HeyOta.launched(applicationContext)
     super.onCreate(savedInstanceState)
   }
 

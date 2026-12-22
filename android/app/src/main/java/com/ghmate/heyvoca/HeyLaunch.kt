@@ -17,6 +17,6 @@ class HeyLaunchModule(ctx: ReactApplicationContext) : ReactContextBaseJavaModule
 }
 
 class HeyLaunchPackage : ReactPackage {
-  override fun createNativeModules(c: ReactApplicationContext): List<NativeModule> = listOf(HeyLaunchModule(c))
+  override fun createNativeModules(c: ReactApplicationContext): List<NativeModule> = listOf(HeyLaunchModule(c), HeyOtaModule(c))
   override fun createViewManagers(c: ReactApplicationContext): List<ViewManager<*, *>> = listOf(HeyShadowManager())
 }

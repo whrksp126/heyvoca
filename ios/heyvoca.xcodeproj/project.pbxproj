@@ -7,14 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0135296510C4B1428709733A /* HeyLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7B2BA5CC324F190EFD34AA /* HeyLaunch.swift */; };
 		04ADEAFF22622694C78122C0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F3ABD8E155FEA543BE55D95 /* WidgetKit.framework */; };
 		05E475AE7ACEFC177246D437 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3CFC9896444729291D865686 /* Foundation.framework */; };
 		067AFEAFDFCD1C9EE854A9F9 /* HeyAudioModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-heyvoca.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-heyvoca.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		14BFCF7801E299335ACEF03B /* Pretendard-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 62A0C9CF7228323EB3B8A7D4 /* Pretendard-Bold.ttf */; };
 		2BAD51B5C626513B1B3F68BA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		2FD17D0E7ED876F6C55AC57C /* HeyWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33FF7A8C58C1B4800EC27A13 /* HeyWidget.swift */; };
+		5330FACE353285144E204FF2 /* Pretendard-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 44CC6E51F2D82838EF4CF91E /* Pretendard-Medium.ttf */; };
+		6D6EFE8A78D835E761A559A6 /* Jua-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 21F6A3257B236B17882AC154 /* Jua-Regular.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
+		7C381F04EB6D2438FBB79D7C /* HeyOta.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		9A0A21F7E4699F4A958BC8F6 /* HeyWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6391E3F4A61A60D188C9CDB /* HeyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeaderMapOnCopy, ); }; };
 		9B3E75ADAAF6416C9B021F18 /* Colors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A25B70B470D044439994207D /* Colors.xcassets */; };
@@ -22,14 +27,18 @@
 		A1B2C3D4E5F60003A1B2C3D4 /* AppThemeModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60004A1B2C3D4 /* AppThemeModule.m */; };
 		A1B2C3D4E5F60011A1B2C3D4 /* KeyboardInfoModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60012A1B2C3D4 /* KeyboardInfoModule.swift */; };
 		A1B2C3D4E5F60013A1B2C3D4 /* KeyboardInfoModule.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60014A1B2C3D4 /* KeyboardInfoModule.m */; };
+		A3FA4FAB9D2D4B0E888D050A /* HeyLaunch.m in Sources */ = {isa = PBXBuildFile; fileRef = 8866BB60A2A7CAA890235872 /* HeyLaunch.m */; };
 		A6AA62BC2A2FC6FA276C36B0 /* HeyWidgetModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BA5A855B5E11214ECA2FF7A /* HeyWidgetModule.swift */; };
+		ACE4EE6E0FB9D23FA3C3CB68 /* Pretendard-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6447BDA0ED8C1863A9C95B30 /* Pretendard-SemiBold.ttf */; };
 		B07A1D2E3F4A5B6C7D8E9F01 /* BootSplashDark.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = B07A1D2E3F4A5B6C7D8E9F02 /* BootSplashDark.storyboard */; };
 		B57327972E8C0DF700CF59F3 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B57327962E8C0DF700CF59F3 /* StoreKit.framework */; };
 		B5AC77F52F5A17940072A6AD /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = B5AC77F42F5A17940072A6AD /* GoogleService-Info.plist */; };
 		B7CC5CC50817305EC8FAE8D2 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F5AF3F251E8D4E92A62872B8 /* SwiftUI.framework */; };
+		BFC302C60BAFC9C0FCC2677E /* Pretendard-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6510F6CE56B31F726A32392A /* Pretendard-Regular.ttf */; };
 		D002FC05DAAA543B756A8881 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F3622AC2A4F01B184D8C6409 /* Assets.xcassets */; };
 		D5ADA419C9BE569394469507 /* HeyWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */; };
 		E458B9D8058793994508270A /* HeyAudioModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */; };
+		EFBEBBDE69B2AEDCDAEABC24 /* HeyOta.m in Sources */ = {isa = PBXBuildFile; fileRef = 77DF1EB347059B627EB2F909 /* HeyOta.m */; };
 		F0A39CCD81D7C9AE05D2396A /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91C6F09DBA314EDD8F2FF48 /* SceneDelegate.swift */; };
 		F7973FE5E49F45C08483C780 /* BootSplash.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 78EC8998474F4CF580164ECE /* BootSplash.storyboard */; };
 /* End PBXBuildFile section */
@@ -64,16 +73,24 @@
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = heyvoca/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = heyvoca/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1BA5A855B5E11214ECA2FF7A /* HeyWidgetModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyWidgetModule.swift; path = heyvoca/HeyWidgetModule.swift; sourceTree = "<group>"; };
+		21F6A3257B236B17882AC154 /* Jua-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Jua-Regular.ttf"; path = "../android/app/src/main/assets/fonts/Jua-Regular.ttf"; sourceTree = "<group>"; };
 		24EC8E2C9805273284AF5063 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		33FF7A8C58C1B4800EC27A13 /* HeyWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HeyWidget.swift; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-heyvoca.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-heyvoca.debug.xcconfig"; path = "Target Support Files/Pods-heyvoca/Pods-heyvoca.debug.xcconfig"; sourceTree = "<group>"; };
 		3CFC9896444729291D865686 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		44CC6E51F2D82838EF4CF91E /* Pretendard-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Pretendard-Medium.ttf"; path = "../android/app/src/main/assets/fonts/Pretendard-Medium.ttf"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-heyvoca.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-heyvoca.release.xcconfig"; path = "Target Support Files/Pods-heyvoca/Pods-heyvoca.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-heyvoca.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-heyvoca.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		62A0C9CF7228323EB3B8A7D4 /* Pretendard-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Pretendard-Bold.ttf"; path = "../android/app/src/main/assets/fonts/Pretendard-Bold.ttf"; sourceTree = "<group>"; };
+		6447BDA0ED8C1863A9C95B30 /* Pretendard-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Pretendard-SemiBold.ttf"; path = "../android/app/src/main/assets/fonts/Pretendard-SemiBold.ttf"; sourceTree = "<group>"; };
+		6510F6CE56B31F726A32392A /* Pretendard-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Pretendard-Regular.ttf"; path = "../android/app/src/main/assets/fonts/Pretendard-Regular.ttf"; sourceTree = "<group>"; };
 		6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyWidgetModule.m; path = heyvoca/HeyWidgetModule.m; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = heyvoca/AppDelegate.swift; sourceTree = "<group>"; };
+		77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyOta.swift; path = heyvoca/HeyOta.swift; sourceTree = "<group>"; };
+		77DF1EB347059B627EB2F909 /* HeyOta.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyOta.m; path = heyvoca/HeyOta.m; sourceTree = "<group>"; };
 		78EC8998474F4CF580164ECE /* BootSplash.storyboard */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = BootSplash.storyboard; path = heyvoca/BootSplash.storyboard; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = heyvoca/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		8866BB60A2A7CAA890235872 /* HeyLaunch.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyLaunch.m; path = heyvoca/HeyLaunch.m; sourceTree = "<group>"; };
 		8F3ABD8E155FEA543BE55D95 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		A1B2C3D4E5F60002A1B2C3D4 /* AppThemeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppThemeModule.swift; path = heyvoca/AppThemeModule.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60004A1B2C3D4 /* AppThemeModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = AppThemeModule.m; path = heyvoca/AppThemeModule.m; sourceTree = "<group>"; };
@@ -93,6 +110,7 @@
 		F3622AC2A4F01B184D8C6409 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F5AF3F251E8D4E92A62872B8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyAudioModule.swift; path = heyvoca/HeyAudioModule.swift; sourceTree = "<group>"; };
+		FC7B2BA5CC324F190EFD34AA /* HeyLaunch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyLaunch.swift; path = heyvoca/HeyLaunch.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,6 +158,15 @@
 				6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */,
 				FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */,
 				BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */,
+				FC7B2BA5CC324F190EFD34AA /* HeyLaunch.swift */,
+				8866BB60A2A7CAA890235872 /* HeyLaunch.m */,
+				77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */,
+				77DF1EB347059B627EB2F909 /* HeyOta.m */,
+				21F6A3257B236B17882AC154 /* Jua-Regular.ttf */,
+				6510F6CE56B31F726A32392A /* Pretendard-Regular.ttf */,
+				44CC6E51F2D82838EF4CF91E /* Pretendard-Medium.ttf */,
+				6447BDA0ED8C1863A9C95B30 /* Pretendard-SemiBold.ttf */,
+				62A0C9CF7228323EB3B8A7D4 /* Pretendard-Bold.ttf */,
 			);
 			name = heyvoca;
 			sourceTree = "<group>";
@@ -306,6 +333,11 @@
 				B07A1D2E3F4A5B6C7D8E9F01 /* BootSplashDark.storyboard in Resources */,
 				9B3E75ADAAF6416C9B021F18 /* Colors.xcassets in Resources */,
 				B5AC77F52F5A17940072A6AD /* GoogleService-Info.plist in Resources */,
+				6D6EFE8A78D835E761A559A6 /* Jua-Regular.ttf in Resources */,
+				BFC302C60BAFC9C0FCC2677E /* Pretendard-Regular.ttf in Resources */,
+				5330FACE353285144E204FF2 /* Pretendard-Medium.ttf in Resources */,
+				ACE4EE6E0FB9D23FA3C3CB68 /* Pretendard-SemiBold.ttf in Resources */,
+				14BFCF7801E299335ACEF03B /* Pretendard-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -422,6 +454,10 @@
 				D5ADA419C9BE569394469507 /* HeyWidgetModule.m in Sources */,
 				067AFEAFDFCD1C9EE854A9F9 /* HeyAudioModule.swift in Sources */,
 				E458B9D8058793994508270A /* HeyAudioModule.m in Sources */,
+				0135296510C4B1428709733A /* HeyLaunch.swift in Sources */,
+				A3FA4FAB9D2D4B0E888D050A /* HeyLaunch.m in Sources */,
+				7C381F04EB6D2438FBB79D7C /* HeyOta.swift in Sources */,
+				EFBEBBDE69B2AEDCDAEABC24 /* HeyOta.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -452,7 +488,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = heyvoca/heyvoca.entitlements;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = heyvoca/Info.plist;
@@ -462,7 +498,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.10;
+				MARKETING_VERSION = 1.2.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -485,7 +521,7 @@
 				CODE_SIGN_ENTITLEMENTS = heyvoca/heyvoca.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				INFOPLIST_FILE = heyvoca/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = heyvoca;
@@ -494,7 +530,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.10;
+				MARKETING_VERSION = 1.2.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -667,7 +703,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = HeyWidget/HeyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HeyWidget/Info.plist;
@@ -677,7 +713,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.10;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ghmate.heyvoca.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -695,7 +731,7 @@
 				CODE_SIGN_ENTITLEMENTS = HeyWidget/HeyWidget.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HeyWidget/Info.plist;
@@ -705,7 +741,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.10;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ghmate.heyvoca.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "HeyVoca Widget AppStore Auto";

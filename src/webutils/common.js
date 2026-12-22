@@ -22,16 +22,19 @@ export function setCookie(name, value, days = 365) {
 
 let refreshing = null
 /** 동시에 여러 요청이 401 을 받아도 갱신은 한 번만(refresh 회전이라 두 번 부르면 뒤엣것이 실패한다) */
+/** 마지막 토큰 갱신이 서버에 닿지 못해 실패했나(로그아웃으로 보면 안 된다) */
+export let refreshOffline = false
 export function refreshAccessToken() {
   if (!refreshing) {
     refreshing = (async () => {
       try {
         const r = await fetch(`${backendUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: getAppRequestHeaders() })
+        refreshOffline = r.status >= 500
         if (!r.ok) return false
         const d = await r.json()
         setCookie('userAccessToken', d.access_token)
         return true
-      } catch { return false } finally { setTimeout(() => { refreshing = null }, 0) }
+      } catch { refreshOffline = true; return false } finally { setTimeout(() => { refreshing = null }, 0) }
     })()
   }
   return refreshing

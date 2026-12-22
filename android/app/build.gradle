@@ -118,6 +118,7 @@ android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.release
+            crunchPngs false // 그림을 그대로 넣어야 OTA 가 앱에 든 파일을 알아보고 다시 받지 않는다
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableShrinkResourcesInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"

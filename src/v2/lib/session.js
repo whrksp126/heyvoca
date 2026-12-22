@@ -1,17 +1,34 @@
 // 로그인 상태·로그인 처리·알림 토큰 — 웹 context/UserContext.jsx 에서 v2 가 쓰는 부분
-import { backendUrl, fetchDataAsync, getCookie, refreshAccessToken, setCookie } from '../../webutils/common'
+import { Platform } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import CookieManager from '@react-native-cookies/cookies'
+import { backendUrl, fetchDataAsync, getCookie, refreshAccessToken, refreshOffline, setCookie } from '../../webutils/common'
 import postMessageManager from '../../webutils/postMessageManager'
 import { MOCK_ON } from '../api/mock'
 
 const send = (m) => window.ReactNativeWebView.postMessage(JSON.stringify(m))
 
+/** 웹뷰 시절 로그인 이어받기 — iOS 는 웹뷰 쿠키 저장소가 따로라 한 번 옮긴다(Android 는 같은 저장소) */
+async function adoptWebCookies() {
+  if (Platform.OS !== 'ios' || (await AsyncStorage.getItem('hv_cookie_moved'))) return
+  try {
+    const now = await CookieManager.get(backendUrl)
+    if (!now?.refresh_token) {
+      const old = (await CookieManager.get(backendUrl, true))?.refresh_token
+      if (old) await CookieManager.set(backendUrl, old)
+    }
+  } catch { /* 못 옮기면 다시 로그인하면 된다 */ }
+  await AsyncStorage.setItem('hv_cookie_moved', '1')
+}
+
 /** 'in' 로그인됨 · 'out' 로그인 필요 · 'offline' 서버에 닿지 않음 */
 export async function checkSession() {
   if (MOCK_ON) return 'in'
   try {
-    if (!getCookie('userAccessToken') && !(await refreshAccessToken())) return 'out'
+    await adoptWebCookies()
+    if (!getCookie('userAccessToken') && !(await refreshAccessToken())) return refreshOffline ? 'offline' : 'out'
     const r = await fetchDataAsync(`${backendUrl}/auth/get_user_info`, 'GET', {})
-    if (r === null) return 'out'
+    if (r === null) return refreshOffline ? 'offline' : 'out'
     if (r?.code !== 200) return r?.status >= 500 ? 'offline' : 'out'
     afterLogin(r.data)
     return 'in'

@@ -78,7 +78,7 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 #if DEBUG
     RCTBundleURLProvider.sharedSettings().jsBundleURL(forBundleRoot: "index")
 #else
-    Bundle.main.url(forResource: "main", withExtension: "jsbundle")
+    HeyOtaStore.bundle() ?? Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
   }
 }

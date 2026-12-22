@@ -15,6 +15,7 @@ import { Event, bridgeRef, key, setNativeHandler, window } from '../dom/web'
 import V2App from '../v2/V2App'
 import Start from '../v2/pages/Start'
 import Login from '../v2/pages/Login'
+import { startOta } from './ota'
 import '../webutils/haptics'
 import postMessageManager from '../webutils/postMessageManager'
 
@@ -71,6 +72,7 @@ export default function Root() {
   const [loaded, setLoaded] = useState(false)
   const [company, setCompany] = useState(true)
   useEffect(() => { RNBootSplash.hide({ fade: false }) }, [])
+  useEffect(() => startOta(), [])
   useEffect(() => { const t = setTimeout(() => setLoaded(true), 8000); return () => clearTimeout(t) }, [])
 
   useEffect(() => {

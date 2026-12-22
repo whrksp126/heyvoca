@@ -34,6 +34,8 @@ function kindOf(el) {
   const d = c.display
   if (d === 'inline-block' || d === 'inline-flex') return 'atom'
   if (d && d !== 'inline') return 'el'
+  // 글자만 든 맨몸 버튼(문장 속 링크)은 글자처럼 줄에 섞는다
+  if (tag === 'button' && !el.type.__motion && flatten(el.props.children).every(isStr) && !BOXY.some((k) => c[k] !== undefined && c[k] !== 0)) return 'text'
   if (INLINE.has(tag)) return el.type.__motion || (c.WebkitTextStroke && c.WebkitTextStroke !== '0') || BOXY.some((k) => c[k] !== undefined && c[k] !== 0 && k !== 'marginLeft' && k !== 'marginRight') ? 'atom' : 'text'
   return ATOM.has(tag) ? 'atom' : 'el'
 }

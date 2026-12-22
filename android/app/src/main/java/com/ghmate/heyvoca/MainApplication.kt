@@ -29,6 +29,9 @@ class MainApplication : Application(), ReactApplication {
 
         override fun getJSMainModuleName(): String = "index"
 
+        // 받아 둔 새 화면 묶음이 있으면 그것으로 켠다(없으면 null = 앱에 든 것)
+        override fun getJSBundleFile(): String? = HeyOta.bundle(applicationContext)
+
         override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
 
         override val isNewArchEnabled: Boolean = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
