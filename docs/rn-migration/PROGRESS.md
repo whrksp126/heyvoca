@@ -1,0 +1,87 @@
+# 웹뷰 → 네이티브 전환 기록 (rn/native-v2)
+
+## 구조 결정
+- **웹 v2 소스를 그대로 가져와(`src/v2`, 경로 동일) 네이티브 뷰로 그리는 층(`src/dom`)을 만들었다.** 웹뷰 아님 — View/Text/Image/svg/reanimated 로 그린다.
+  배치·색·시간 값을 손으로 다시 적지 않으므로 웹과 어긋날 일이 적고, 웹 쪽이 바뀌면 파일을 비교해 옮기면 된다.
+- `babel-dom.js`: src/v2·src/webutils 만 대상. 소문자 태그 → src/dom, framer-motion·router·portal·icons → src/dom, window/document/localStorage/타이머 → src/dom/web.js
+- `u(n)` = 'Nu' 토큰, 그릴 때 min(폭/390, 높이/780) 을 곱한다(웹 --u 와 같은 식).
+- 옛 구조(legacy root)는 타이머 안 setState 를 묶지 않는다 → web.js 의 setTimeout/setInterval·이벤트·주소 갱신이 묶어 준다.
+- 라이브러리: reanimated 3.19.5(old arch), react-native-svg, AsyncStorage(접두사 ls:), 메모리 라우터(react-navigation 은 화면이 / · /login · /v2 셋이고 시트가 자체 스택이라 쓰지 않음)
+- 인증: access token 은 AsyncStorage(cookie_userAccessToken, 예전 앱과 같은 키 → 업데이트해도 로그인 유지), refresh 는 HttpOnly 쿠키(OS 쿠키 저장소). **백엔드 수정 없음.**
+- 흑백 그림: scripts/gray-assets.sh → src/dom/gray.js · 그림자: Android HeyShadow · 소리: HeyAudio 직접 호출(raw 자원)
+- 상태 복원: HeyLaunch.restored(Android savedInstanceState / iOS stateRestorationActivity+부팅 시각) + src/v2/lib/restore.js
+- 더미 모드: `HV_MOCK=1` 로 번들(+ --reset-cache). 개발: Metro 8082(`-PreactNativeDevServerPort=8082`)
+
+## 화면·시트·연출 목록 (src/v2)
+- components/Button.jsx
+- components/Card.jsx
+- components/HvArt.jsx
+- components/HvEffect.jsx
+- components/IconButton.jsx
+- components/Modal.jsx
+- components/Pill.jsx
+- components/ProgressBar.jsx
+- components/StampBadge.jsx
+- components/Toggle.jsx
+- overlay/OverlayHost.jsx
+- overlay/OverlayProvider.jsx
+- pages/books/BookWordsPage.jsx
+- pages/common/IdleSaver.jsx
+- pages/common/notice.jsx
+- pages/common/Sheet.jsx
+- pages/common/ShieldFx.jsx
+- pages/common/SpriteActor.jsx
+- pages/common/TopBar.jsx
+- pages/common/Walk.jsx
+- pages/dict/DictPage.jsx
+- pages/dict/OcrPage.jsx
+- pages/dict/SpeechSheet.jsx
+- pages/Home.jsx
+- pages/home/Backdrop.jsx
+- pages/home/HomeParts.jsx
+- pages/home/HomeScreen.jsx
+- pages/home/NotifPrompt.jsx
+- pages/learn/fx.jsx
+- pages/learn/LearnScreen.jsx
+- pages/learn/Questions.jsx
+- pages/learn/Result.jsx
+- pages/learn/Slides.jsx
+- pages/Login.jsx
+- pages/LoginView.jsx
+- pages/profile/AchievementSheet.jsx
+- pages/profile/AvatarFrame.jsx
+- pages/profile/AvatarSheet.jsx
+- pages/profile/ProfilePage.jsx
+- pages/settings/SettingSheets.jsx
+- pages/settings/SettingsPage.jsx
+- pages/shop/BuySheet.jsx
+- pages/shop/GemSheet.jsx
+- pages/shop/ShopPage.jsx
+- pages/Splash.jsx
+- pages/Start.jsx
+- pages/stats/StatsPage.jsx
+- pages/streak/FarmScene.jsx
+- pages/streak/StreakSheet.jsx
+
+소리: 34개(효과음·음성·배경음) — lib/feel/samples.js, 진동 패턴 src/webutils/hapticPatterns.js
+
+## 브릿지 기능 → 새 자리 (src/handlers/nativeMessages.ts, 메시지 이름 유지)
+| 기능 | 처리 |
+|---|---|
+| requestFcmToken · requestNotificationPermission · checkNotificationPermission | fcmHandler |
+| launchGoogleAuth/Logout/SheetAuth · launchAppleAuth | oauth |
+| iapPurchase | iapHandler(토큰 갱신은 refreshAccessToken 직접) |
+| openImagePicker · ocrPermissionAck · openAppSettings | OCR |
+| startSpeech · stopSpeech | HeySpeech |
+| haptic_* · vibrate | hapticPatternPlayer |
+| widgetUpdate · setStatusBarStyle · setNativeTheme · openUrl · closeApp · setCookie · setAnalyticsUserId · getKeyboardStatus · openKeyboardSettings | 그대로 |
+| audio_* | 삭제 — src/v2/lib/feel/nativeAudio.js 가 직접 |
+| showToast · webSplashReady · listen_* · launchChatStudy | 삭제(웹 전용·v2 에서 안 씀) |
+
+## 단계
+- [x] 0 준비 · [x] 1 공용 기반
+- [ ] 2 일반 화면 · [ ] 3 학습 · [ ] 4 네이티브 연동 · [ ] 5 OTA · [ ] 6 QA 넘기기
+
+## 웹과 다른 점(최종 보고용)
+- 사진 찾기 표시: 곱하기 섞기(mix-blend) 대신 옅은 반투명
+- 예전 앱에서 고른 소리·진동 설정은 웹뷰 저장소에 있어 옮겨 오지 못함(기본값으로 시작)

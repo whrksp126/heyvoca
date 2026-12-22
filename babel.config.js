@@ -1,11 +1,9 @@
 module.exports = {
-  presets: ['module:@react-native/babel-preset', 'nativewind/babel'],
-  plugins: ['react-native-reanimated/plugin'],
+  presets: ['module:@react-native/babel-preset'],
+  plugins: ['./babel-dom.js', 'react-native-reanimated/plugin'],
   env: {
     production: {
-      plugins: [
-        ['transform-remove-console', { exclude: ['error', 'warn'] }],
-      ],
+      plugins: [['transform-remove-console', { exclude: ['error', 'warn'] }]],
     },
   },
 };

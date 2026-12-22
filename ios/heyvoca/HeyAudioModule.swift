@@ -121,6 +121,7 @@ class HeyAudioModule: NSObject {
   /// 주소별로 한 번만 받는다(주소에 파일 해시가 들어 있어 내용이 바뀌면 새로 받는다)
   private func fetch(_ urlStr: String) -> URL? {
     guard let url = URL(string: urlStr) else { return nil }
+    if url.isFileURL { return url } // 앱에 들어 있거나 OTA 로 받은 파일
     let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension
     let dst = cacheDir("files").appendingPathComponent("\(sha(urlStr)).\(ext)")
     if let a = try? FileManager.default.attributesOfItem(atPath: dst.path), (a[.size] as? Int ?? 0) > 0 { return dst }

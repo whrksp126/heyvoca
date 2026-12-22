@@ -1,3 +1,4 @@
+import { LogBox } from 'react-native';
 /**
  * @format
  */
@@ -6,7 +7,6 @@ import { AppRegistry } from 'react-native';
 import App from './App';
 import { name as appName } from './app.json';
 import messaging from '@react-native-firebase/messaging';
-import TrackPlayer from 'react-native-track-player';
 
 // 백그라운드 메시지 핸들러 등록. 기본 FirebaseApp은 네이티브 MainApplication.onCreate에서
 // 보장 초기화되지만, 만약의 초기화 지연/실패가 이 최상단 호출에서 예외로 던져져
@@ -20,6 +20,4 @@ try {
 }
 
 AppRegistry.registerComponent(appName, () => App);
-
-// 농장 산책하기 네이티브 재생 — 잠금화면/알림 원격 명령을 받는 재생 서비스(Android 는 포그라운드 서비스에서 호출).
-TrackPlayer.registerPlaybackService(() => require('./src/services/listenPlaybackService').default);
+LogBox.ignoreAllLogs(); // 개발 빌드 화면 아래를 가리지 않게(로그는 그대로 남는다)

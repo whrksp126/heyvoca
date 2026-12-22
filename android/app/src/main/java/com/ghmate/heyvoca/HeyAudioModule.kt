@@ -22,6 +22,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.uimanager.ViewManager
 import java.io.ByteArrayOutputStream
+import android.net.Uri
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -87,7 +88,23 @@ class HeyAudioModule(private val ctx: ReactApplicationContext) : ReactContextBas
   private fun hash(s: String): String =
     MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
 
+  /** 앱에 들어 있는 소리 — 'src_assets_…'(raw 자원 이름) 또는 file:// (OTA 로 받은 묶음) */
+  private fun local(url: String): File? {
+    if (url.startsWith("file://")) return File(Uri.parse(url).path ?: return null).takeIf { it.length() > 0 }
+    val id = ctx.resources.getIdentifier(url, "raw", ctx.packageName)
+    if (id == 0) return null
+    val stamp = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime } catch (_: Exception) { 0L }
+    val dst = File(dir("files"), "${hash("$url@$stamp")}.res")
+    if (dst.length() > 0) return dst
+    return try {
+      val tmp = File(dst.path + ".part")
+      ctx.resources.openRawResource(id).use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+      if (tmp.renameTo(dst)) dst else null
+    } catch (_: Exception) { null }
+  }
+
   private fun fetch(url: String): File? {
+    if (!url.startsWith("http")) return local(url)
     val ext = url.substringBefore('?').substringAfterLast('.', "mp3").take(5)
     val dst = File(dir("files"), "${hash(url)}.$ext")
     if (dst.exists() && dst.length() > 0) return dst

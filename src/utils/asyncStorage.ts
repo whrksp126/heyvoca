@@ -66,7 +66,7 @@ export const saveCookieToAsyncStorage = async (name, value, expires) => {
     };
     
     await AsyncStorage.setItem(`cookie_${name}`, JSON.stringify(cookieData));
-    console.log(`쿠키 저장됨: ${name}`, cookieData);
+    
   } catch (error) {
     console.error("쿠키 저장 오류:", error);
   }
@@ -92,7 +92,6 @@ export const getCookieFromAsyncStorage = async (name) => {
       return null;
     }
     
-    console.log(`쿠키 조회됨: ${name}`, cookieData.value);
     return cookieData.value;
   } catch (error) {
     console.error("쿠키 가져오기 오류:", error);

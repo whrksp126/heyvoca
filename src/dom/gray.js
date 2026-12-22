@@ -1,0 +1,22 @@
+// 흑백 그림 — 웹 filter: grayscale(1). scripts/gray-assets.sh 가 만든다(직접 고치지 말 것).
+export const GRAY = {
+  [require('../v2/assets/hv/home/fireball.webp')]: require('../v2/assets/hv/gray/home_fireball.webp'),
+  [require('../v2/assets/hv/home/checklist.webp')]: require('../v2/assets/hv/gray/home_checklist.webp'),
+  [require('../v2/assets/hv/home/book.webp')]: require('../v2/assets/hv/gray/home_book.webp'),
+  [require('../v2/assets/hv/learn/ic_unknown.webp')]: require('../v2/assets/hv/gray/learn_ic_unknown.webp'),
+  [require('../v2/assets/hv/learn/ic_hint.webp')]: require('../v2/assets/hv/gray/learn_ic_hint.webp'),
+  [require('../v2/assets/hv/streak/flame_check.webp')]: require('../v2/assets/hv/gray/streak_flame_check.webp'),
+  [require('../v2/assets/hv/streak/gift_purple.webp')]: require('../v2/assets/hv/gray/streak_gift_purple.webp'),
+  [require('../v2/assets/hv/streak/gift_pink.webp')]: require('../v2/assets/hv/gray/streak_gift_pink.webp'),
+  [require('../v2/assets/hv/streak/gift_today.webp')]: require('../v2/assets/hv/gray/streak_gift_today.webp'),
+  [require('../v2/assets/hv/learn/ic_sentence_study.webp')]: require('../v2/assets/hv/gray/learn_ic_sentence_study.webp'),
+  [require('../v2/assets/hv/profile/badge_blue.webp')]: require('../v2/assets/hv/gray/profile_badge_blue.webp'),
+  [require('../v2/assets/hv/profile/badge_green.webp')]: require('../v2/assets/hv/gray/profile_badge_green.webp'),
+  [require('../v2/assets/hv/profile/badge_orange.webp')]: require('../v2/assets/hv/gray/profile_badge_orange.webp'),
+  [require('../v2/assets/hv/profile/badge_purple.webp')]: require('../v2/assets/hv/gray/profile_badge_purple.webp'),
+  [require('../v2/assets/hv/profile/badge_red.webp')]: require('../v2/assets/hv/gray/profile_badge_red.webp'),
+  [require('../v2/assets/hv/profile/badge_yellow.webp')]: require('../v2/assets/hv/gray/profile_badge_yellow.webp'),
+  [require('../v2/assets/hv/settings/tile_music.webp')]: require('../v2/assets/hv/gray/settings_tile_music.webp'),
+  [require('../v2/assets/hv/settings/tile_phone.webp')]: require('../v2/assets/hv/gray/settings_tile_phone.webp'),
+  [require('../v2/assets/hv/settings/tile_speaker.webp')]: require('../v2/assets/hv/gray/settings_tile_speaker.webp'),
+}

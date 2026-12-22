@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { appAsyncStore, getCookieFromAsyncStorage } from '../utils/asyncStorage';
 import { getAppRequestHeaders } from '../utils/appMeta';
 
+import { refreshAccessToken } from '../webutils/common';
 import Config from 'react-native-config';
 const BACK_URL = Config.BACK_URL;
 
@@ -22,78 +23,17 @@ let currentWebViewRef: any = null;
 let purchaseUpdateSubscription: any = null;
 let purchaseErrorSubscription: any = null;
 
-// 웹뷰의 전역 함수를 호출하여 토큰 갱신
-const requestTokenRefresh = async (): Promise<boolean> => {
-  try {
-    if (!currentWebViewRef?.current) {
-      console.error('WebView ref가 없습니다');
-      return false;
-    }
-
-    // 갱신 전 현재 토큰 값 기록 (폴링 비교 기준)
-    const tokenBefore = await getCookieFromAsyncStorage('userAccessToken');
-
-    // 웹뷰에서 window.refreshUserToken() 실행
-    const script = `
-      (async function() {
-        try {
-          if (typeof window.refreshUserToken === 'function') {
-            await window.refreshUserToken();
-          }
-        } catch (e) {}
-      })();
-    `;
-    currentWebViewRef.current.injectJavaScript(script);
-
-    // 토큰이 실제로 갱신될 때까지 retry (최대 5회, 500ms 간격 = 최대 2.5초)
-    const MAX_RETRIES = 5;
-    const RETRY_INTERVAL_MS = 500;
-
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, RETRY_INTERVAL_MS));
-      const tokenAfter = await getCookieFromAsyncStorage('userAccessToken');
-      if (tokenAfter && tokenAfter !== tokenBefore) {
-        return true;
-      }
-    }
-
-    // 5회(2.5초) 후에도 토큰이 바뀌지 않으면 명시적 실패
-    console.error('토큰 갱신 타임아웃: 2.5초 내 갱신 미확인');
-    return false;
-  } catch (error) {
-    console.error('토큰 갱신 오류:', error);
-    return false;
-  }
-};
+const requestTokenRefresh = (): Promise<boolean> => refreshAccessToken();
 
 // 서버에 영수증 검증 요청
 const verifyPurchaseWithServer = async (purchase: Purchase, retryCount = 0): Promise<{ success: boolean; data?: any; error?: string; needsRetry?: boolean }> => {
   try {
 
-    // const androidPurchase = {
-    //   autoRenewingAndroid: false,
-    //   dataAndroid: "{\"orderId\":\"GPA.3325-8739-9908-67004\",\"packageName\":\"com.ghmate.heyvoca\",\"productId\":\"com.heyvoca.gems_10\",\"purchaseTime\":1760454682971,\"purchaseState\":0,\"purchaseToken\":\"hnkiiplgllmfbhdpkpooabdc.AO-J1OyU4zMfGFTORn4nKBJHqKjiVgP2xB9H7bIIgxm8JOC2QjEnR5Jm7pX415tlhX9hfGsTlex5J_GBGbUakwdtss44ey_tuQ\",\"quantity\":1,\"acknowledged\":false}",
-    //   id: "GPA.3325-8739-9908-67004",
-    //   isAcknowledgedAndroid: false,
-    //   isAutoRenewing: false,
-    //   obfuscatedAccountIdAndroid: "",
-    //   obfuscatedProfileIdAndroid: "",
-    //   packageNameAndroid: "com.ghmate.heyvoca",
-    //   platform: "android",
-    //   productId: "com.heyvoca.gems_10",
-    //   purchaseState: "purchased",
-    //   purchaseToken: "hnkiiplgllmfbhdpkpooabdc.AO-J1OyU4zMfGFTORn4nKBJHqKjiVgP2xB9H7bIIgxm8JOC2QjEnR5Jm7pX415tlhX9hfGsTlex5J_GBGbUakwdtss44ey_tuQ",
-    //   quantity: 1,
-    //   signatureAndroid: "NU93fHnHVrhMNuw9+idEEdyEzr22eyGZZotxMFN5kkDz5WOhXbvl1HJjVOKBc55cEwg8wqM2msHGPBVHIAzdw4rLkGUG+lgMmsiNyqiF04jK8RNwvUVm9LwyZmUWZaXQoilXoO2YhYnWuxaCOGrd4uOGZ8chmQom3CirWdok3iAbLpY8GvV2AMrhxaQXh+8IloeCmhRV/cUR3h3A19Gn37lWcaVeNOnd4XdtFGfMBTLQ1l5He2ILag97AM0dddoi3xxov4ipUahv5jpwJK4WMMH6w1/x6SnjVVGSISTu/1X1BHYJ7uDoxbjFPPuPoNJU7QA58u5aViqcQbGKJTV8vQ==",
-    //   transactionDate: 1760454682971,
-    // }
 
 
 
     // AsyncStorage에서 userAccessToken 쿠키 가져오기
     const accessToken = await getCookieFromAsyncStorage('userAccessToken');
-
-    console.log('AsyncStorage에서 가져온 accessToken:', accessToken);
 
     if (!accessToken) {
       throw new Error('액세스 토큰이 없습니다');
@@ -134,8 +74,6 @@ const verifyPurchaseWithServer = async (purchase: Purchase, retryCount = 0): Pro
     // transactionDate: 1767105995853
     // transactionId: "0"
     // transactionReceipt: undefined
-
-    console.log('서버로 전송할 영수증 데이터:', receiptData);
 
     const response = await fetch(serverUrl, {
       method: 'POST',
@@ -246,20 +184,8 @@ const initializeIAP = async (webViewRef: any) => {
 // 구매 업데이트 처리
 const handlePurchaseUpdate = async (purchase: Purchase) => {
   try {
-    console.log('구매 완료:', purchase);
+    console.log('구매 완료:', purchase.productId);
 
-    // appAccountToken: null
-    // id: "0"
-    // isAutoRenewing: false
-    // originalTransactionDateIOS: 1767105995853
-    // originalTransactionIdentifierIOS: null
-    // platform: "ios"
-    // productId: "com.heyvoca.gems_10"
-    // purchaseState: "purchased"
-    // purchaseToken: "eyJ4NWMiOlsiTUlJQnlqQ0NBWEdnQXdJQkFnSUJBVEFLQmdncWhrak9QUVFEQWpCSU1TSXdJQVlEVlFRREV4bFRkRzl5WlV0cGRDQlVaWE4wYVc1bklHbHVJRmhqYjJSbE1TSXdJQVlEVlFRS0V4bFRkRzl5WlV0cGRDQlVaWE4wYVc1bklHbHVJRmhqYjJSbE1CNFhEVEkxTURrek1ERXpORE0xTUZvWERUSTJNRGt6TURFek5ETTFNRm93U0RFaU1DQUdBMVVFQXhNWlUzUnZjbVZMYVhRZ1ZHVnpkR2x1WnlCcGJpQllZMjlrWlRFaU1DQUdBMVVFQ2hNWlUzUnZjbVZMYVhRZ1ZHVnpkR2x1WnlCcGJpQllZMjlrWlRCWk1CTUdCeXFHU000OUFnRUdDQ3FHU000OUF3RUhBMElBQkdFY2lVZWRKQ2czUmt5bTE2Sjk4ZHcrbk8ySDFyMWtySGZ5czdkbTFobytBdnNWRUhSZ0xpN3RhdGxXcDFvUFNTNFpodGM2QjVUUnBVRFpXam15T255alREQktNQklHQTFVZEV3RUJcL3dRSU1BWUJBZjhDQVFBd0pBWURWUjBSQkIwd0c0RVpVM1J2Y21WTGFYUWdWR1Z6ZEdsdVp5QnBiaUJZWTI5a1pUQU9CZ05WSFE4QkFmOEVCQU1DQjRBd0NnWUlLb1pJemowRUF3SURSd0F3UkFJZ1RIWDY0ckdsYzgyZ1wvM2ZYVlZFUUxheVMybmswY2g3Q2tydExDZ0llbk5FQ0lFXC9ZQTB4R3JcL0lDZVEzQ0k2RDZUcHNON1YxVFhqeEp2SW8wS1BKUVhUdE0iXSwia2lkIjoiQXBwbGVfWGNvZGVfS2V5IiwidHlwIjoiSldUIiwiYWxnIjoiRVMyNTYifQ.eyJvcmlnaW5hbFRyYW5zYWN0aW9uSWQiOiIwIiwiYnVuZGxlSWQiOiJjb20uZ2htYXRlLmhleXZvY2EiLCJvcmlnaW5hbFB1cmNoYXNlRGF0ZSI6MTc2NzEwNTk5NTg1MywicXVhbnRpdHkiOjEsInByb2R1Y3RJZCI6ImNvbS5oZXl2b2NhLmdlbXNfMTAiLCJzdG9yZWZyb250SWQiOiIxNDM0NDEiLCJpbkFwcE93bmVyc2hpcFR5cGUiOiJQVVJDSEFTRUQiLCJ0eXBlIjoiQ29uc3VtYWJsZSIsInByaWNlIjoxMDAwLCJzaWduZWREYXRlIjoxNzY3MTA2MDAwNDEyLCJlbnZpcm9ubWVudCI6Ilhjb2RlIiwidHJhbnNhY3Rpb25JZCI6IjAiLCJ0cmFuc2FjdGlvblJlYXNvbiI6IlBVUkNIQVNFIiwiZGV2aWNlVmVyaWZpY2F0aW9uIjoiUGlNYjNocU5BWkNnUXJIYjhSamt1XC9aNkRYcTFwd2pra0RKK0FjcWNYVnp3dXQxWGRQdGdVMTh2SmFRNjQ2alEiLCJkZXZpY2VWZXJpZmljYXRpb25Ob25jZSI6IjhjNDNjZWUyLTllZTUtNGUyNy05OWEzLTVmNzgzZDgyYzU3OCIsInN0b3JlZnJvbnQiOiJVU0EiLCJhcHBUcmFuc2FjdGlvbklkIjoiMCIsInB1cmNoYXNlRGF0ZSI6MTc2NzEwNTk5NTg1MywiY3VycmVuY3kiOiJVU0QifQ.OyGQL2wEzhM_lP7TKqjWuU2zSE195moQxO77osjuOHF0yVBPnocJryMh8tZzQcNieYVGEBwR7OcKbzD-95mepA"
-    // quantity: 1
-    // quantityIOS: 1
-    // transactionDate: 1767105995853
 
 
     // 1단계: 서버에서 영수증 검증

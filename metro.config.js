@@ -1,15 +1,14 @@
+const path = require('path');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
-const { withNativeWind } = require("nativewind/metro");
+const { wrapWithReanimatedMetroConfig } = require('react-native-reanimated/metro-config');
 
-/**
- * Metro configuration
- * https://reactnative.dev/docs/metro
- *
- * @type {import('@react-native/metro-config').MetroConfig}
- */
-
+// @hvdom/* → src/dom/* (웹으로 뽑을 때는 이 별칭만 진짜 DOM·framer-motion 으로 바꾸면 된다)
+const DOM = path.join(__dirname, 'src', 'dom');
 const config = mergeConfig(getDefaultConfig(__dirname), {
-  /* your config */
+  resolver: {
+    resolveRequest: (ctx, name, platform) =>
+      name.startsWith('@hvdom/') ? ctx.resolveRequest(ctx, path.join(DOM, name.slice(7)), platform) : ctx.resolveRequest(ctx, name, platform),
+  },
 });
- 
-module.exports = withNativeWind(config, { input: "./global.css" });
+
+module.exports = wrapWithReanimatedMetroConfig(config);

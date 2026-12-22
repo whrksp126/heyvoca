@@ -24,6 +24,7 @@ class MainApplication : Application(), ReactApplication {
               add(HeySpeechPackage())
               add(HeyWidgetPackage())
               add(HeyAudioPackage())
+              add(HeyLaunchPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

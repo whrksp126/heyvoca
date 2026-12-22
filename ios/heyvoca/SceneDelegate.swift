@@ -30,7 +30,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       return
     }
 
-    let window = UIWindow(windowScene: windowScene)
+    // OS 가 정리했다가 다시 켠 경우에만 상태 복원 활동이 남아 있다(직접 닫으면 iOS 가 지운다). 재부팅은 부팅 시각으로 가른다.
+    if let a = session.stateRestorationActivity, let boot = a.userInfo?["boot"] as? Double {
+      HeyLaunch.restored = abs(boot - HeyLaunch.bootTime()) < 300
+    }
+
+    let window = HeyWindow(windowScene: windowScene)
 
     // 개발 모드 번들 다운로드 중 흰 화면 방지 — 루트 윈도우 배경을 항상 라이트(브랜드 컬러)로 고정.
     // 부트스플래시/초기 로딩 구간은 시스템·앱 다크모드와 무관하게 항상 라이트로 보여야 하므로
@@ -48,6 +53,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     self.window = window
     appDelegate.window = window
+  }
+
+  func stateRestorationActivity(for scene: UIScene) -> NSUserActivity? {
+    let a = NSUserActivity(activityType: "com.ghmate.heyvoca.state")
+    a.userInfo = ["boot": HeyLaunch.bootTime()]
+    return a
   }
 
   // 앱 실행·포그라운드 진입 시 아이콘 배지를 0으로 되돌리고 알림센터에 쌓인 우리 알림을 지운다.
