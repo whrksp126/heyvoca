@@ -290,6 +290,10 @@ const HomeScreen = () => {
         <WebView
           source={{ uri: FRONT_URL }}
           ref={webViewRef}
+          // 화면이 오래 꺼진 사이 OS 가 웹뷰 렌더러를 정리하면 — 처리하지 않을 때 Android 는 앱이 통째로 종료되고
+          // iOS 는 흰 화면이 남는다. 다시 불러오면 웹이 보관해 둔 학습 상태(hv2:learnSnap)로 이어 간다.
+          onRenderProcessGone={() => { webViewRef.current?.reload(); }}
+          onContentProcessDidTerminate={() => { webViewRef.current?.reload(); }}
           bounces={false}
           overScrollMode="never"
           // iOS: WKWebView 쿠키를 NSHTTPCookieStorage(디스크 영속)와 공유.
