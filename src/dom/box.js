@@ -314,6 +314,10 @@ function draw({ r, props, tag, env, setRef, keep, anim, measure, drop }) {
   if (r.origin) outer.transformOrigin = r.origin
   if (r.opacity !== undefined && !(drop && drop.opacity)) outer.opacity = r.opacity
   // 블록 안의 mx-auto — 웹은 폭이 꽉 차지만 RN 은 내용만큼 줄어든다
+  // 양쪽 0 + 정해진 폭 + mx-auto 로 띄운 상자 — 웹처럼 가운데로
+  if (outer.position === 'absolute' && outer.marginLeft === 'auto' && outer.marginRight === 'auto' && typeof outer.width === 'number') {
+    outer.left = '50%'; outer.marginLeft = -outer.width / 2; delete outer.right; delete outer.marginRight
+  }
   if (outer.position !== 'absolute' && pinh.parent === 'block' && outer.marginLeft === 'auto' && outer.width === undefined && r.display !== 'inline') { if (outer.maxWidth === undefined) { delete outer.marginLeft; delete outer.marginRight } else outer.width = '100%' }
   // 배치 — 웹 플렉스 자식은 기본이 줄어듦(row 에서 폭이 정해지지 않은 것)
   if (outer.position !== 'absolute') {
