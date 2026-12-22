@@ -1,3 +1,4 @@
+import { Camera } from 'react-native-vision-camera';
 import React from 'react';
 import { Platform, Alert, Linking } from 'react-native';
 import {
@@ -31,6 +32,33 @@ const sendOcrError = (webViewRef: React.RefObject<any>, message: string) => {
   webViewRef.current?.postMessage(
     JSON.stringify({ type: 'ocrError', data: { message } }),
   );
+};
+
+// 카메라 권한 — 허용돼 있으면 true, 처음이면 물어본다. 확인 자체가 실패하면 피커에 맡긴다(true).
+const ensureCameraPermission = async (): Promise<boolean> => {
+  // Android 는 시스템 카메라 앱(인텐트)으로 찍어 앱에 카메라 권한이 필요 없다(매니페스트에도 없음) — iOS 만 확인
+  if (Platform.OS !== 'ios') return true;
+  try {
+    let st: string = Camera.getCameraPermissionStatus();
+    if (st === 'granted') return true;
+    if (st === 'restricted') return false;
+    st = await Camera.requestCameraPermission();
+    return st === 'granted';
+  } catch (e) {
+    console.log('[ImagePicker] 권한 확인 실패 — 피커에 맡김', e);
+    return true;
+  }
+};
+
+// 권한이 없을 때 — 새 웹(v2)은 'ocrPermission' 을 받아 앱 모양의 '설정 열기' 시트를 띄운다.
+// 웹이 이 메시지를 모르면(예전 화면) 0.6초 뒤 네이티브 알림으로 대신 안내한다.
+let permAck = false;
+export const markPermissionAck = () => { permAck = true; };
+const sendPermissionNeeded = (webViewRef: React.RefObject<any>, source: Source) => {
+  permAck = false;
+  webViewRef.current?.postMessage(JSON.stringify({ type: 'ocrPermission', data: { source } }));
+  sendOcrCancel(webViewRef);
+  setTimeout(() => { if (!permAck) showPermissionAlert(source); }, 600);
 };
 
 // 카메라/사진 권한이 거부된 경우: 설정으로 직접 유도하는 네이티브 알림.
@@ -72,8 +100,7 @@ const handlePickerResponse = async (
     // (웹에서 별도 알림을 또 띄우지 않도록 ocrError 대신 ocrCancel 전송).
     if (response.errorCode === 'permission') {
       console.log('[ImagePicker] 권한 거부 — 설정 유도');
-      showPermissionAlert(source);
-      sendOcrCancel(webViewRef);
+      sendPermissionNeeded(webViewRef, source);
       return;
     }
     // camera_unavailable 은 시뮬레이터에 카메라가 없을 때 정상적으로 발생하는 코드라
@@ -145,10 +172,17 @@ export const launchImagePicker = (
   };
 
   if (source === 'camera') {
-    const options: CameraOptions = { ...PICKER_OPTIONS, cameraType: 'back' };
-    console.log('📷 [ImagePicker] launchCamera 실행 직전', JSON.stringify(options));
-    launchCamera(options, cb);
-  } else if (source === 'library') {
+    // 카메라 권한을 먼저 확인한다 — 처음이면 묻고, 거부돼 있으면 웹이 '설정 열기' 안내를 띄운다(iOS 는 한 번 거부하면
+    // 앱 안에서 다시 물을 수 없어 설정 앱으로만 켤 수 있다. 2026-12-22 QA: 거부 상태에서 아무 안내 없이 안 됐음).
+    ensureCameraPermission().then((ok) => {
+      if (!ok) { sendPermissionNeeded(webViewRef, source); return; }
+      const options: CameraOptions = { ...PICKER_OPTIONS, cameraType: 'back' };
+      console.log('📷 [ImagePicker] launchCamera 실행 직전', JSON.stringify(options));
+      launchCamera(options, cb);
+    });
+    return;
+  }
+  if (source === 'library') {
     const options: ImageLibraryOptions = { ...PICKER_OPTIONS, selectionLimit: 1 };
     launchImageLibrary(options, cb);
   } else {

@@ -10,6 +10,7 @@ import {
   purchaseUpdatedListener,
   purchaseErrorListener,
   requestPurchase,
+  fetchProducts,
   finishTransaction,
   type Purchase,
   type PurchaseError
@@ -353,6 +354,22 @@ export const executePurchase = async (itemId: string, webViewRef: any) => {
       throw new Error('인앱결제 초기화 실패');
     }
 
+    // 웹에 '앱이 요청을 받았다'를 먼저 알린다 — iOS 는 requestPurchase 가 결제 창이 닫힐 때까지 끝나지 않아,
+    // 끝난 뒤에 알리면 웹이 15초 뒤 '앱이 응답하지 않아요'로 잘못 끊었다(2026-12-22 TestFlight QA).
+    webViewRef.current?.postMessage(JSON.stringify({ type: 'iap_purchase_started', data: { itemId } }));
+
+    // 상품 정보를 먼저 불러 둔다 — StoreKit 이 상품을 모르면 결제 창이 뜨지 않고 멈출 수 있다.
+    // 상품이 없으면(스토어 미등록·지역 문제) 바로 오류로 알린다.
+    try {
+      const found: any = await fetchProducts({ skus: [itemId], type: 'in-app' });
+      if (Array.isArray(found) && found.length === 0) {
+        throw Object.assign(new Error('스토어에서 상품을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요.'), { code: 'PRODUCT_NOT_FOUND' });
+      }
+    } catch (e: any) {
+      if (e?.code === 'PRODUCT_NOT_FOUND') throw e;
+      console.log('fetchProducts 실패 — 결제 요청은 계속', e?.message);
+    }
+
     console.log('requestPurchase 호출 시작');
     // 구매 요청
     await requestPurchase({
@@ -368,13 +385,6 @@ export const executePurchase = async (itemId: string, webViewRef: any) => {
     });
 
     console.log('requestPurchase 호출 완료');
-
-    // 웹으로 구매 시작 알림
-    webViewRef.current.postMessage(JSON.stringify({
-      type: 'iap_purchase_started',
-      data: { itemId }
-    }));
-    console.log('구매 시작 알림 전송');
 
   } catch (error: any) {
     console.error('구매 실행 실패:', error);

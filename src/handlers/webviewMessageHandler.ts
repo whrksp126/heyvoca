@@ -6,7 +6,7 @@ import { signInWithGoogle, signOutWithGoogle, getGoogleSheetAccessToken } from '
 import { signInWithApple } from '../oauth/appleAuth';
 import { executePurchase } from '../handlers/iapHandler';
 import { saveCookieToAsyncStorage } from '../utils/asyncStorage';
-import { launchImagePicker } from './imagePickerHandler';
+import { launchImagePicker, markPermissionAck } from './imagePickerHandler';
 import { startSpeech, stopSpeech } from './speechHandler';
 import { playHapticPattern, warmUpHapticEngine, getHapticCaps } from '../utils/hapticPatternPlayer';
 import messaging from '@react-native-firebase/messaging';
@@ -103,6 +103,9 @@ const handleWebViewMessage = async (
         break;
 
       // 권한이 거부된 경우 사용자를 앱 설정 화면으로 보낸다 (iOS는 한 번 거부 후 재프롬프트 불가).
+      case 'ocrPermissionAck':
+        markPermissionAck();
+        break;
       case 'openAppSettings':
         Linking.openSettings().catch(err =>
           console.log('설정 열기 실패:', err),
