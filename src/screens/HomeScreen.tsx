@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useCallback } from 'react';
+import { heyAudioAvailable, HEY_AUDIO_VERSION } from '../services/heyAudio';
 import { StyleSheet, StatusBar, BackHandler, View, Keyboard, Platform, Text, PanResponder, AppState, AppStateStatus, useColorScheme } from 'react-native';
 import WebView from 'react-native-webview';
 import CookieManager from '@react-native-cookies/cookies';
@@ -317,6 +318,8 @@ const HomeScreen = () => {
           // iOS WKWebView가 로드 중 그리는 불투명 흰 배경을 투명하게 만들어
           // 뒤의 컨테이너 테마색(splashBg)이 비치도록 한다.
           opaque={false}
+          // 앱 소리 재생기 계약 버전 — 웹은 이 값이 있을 때만 소리를 앱에 맡긴다(예전 앱은 웹 재생 그대로)
+          injectedJavaScriptBeforeContentLoaded={heyAudioAvailable() ? `window.__hvNativeAudio = ${HEY_AUDIO_VERSION}; true;` : 'true;'}
           injectedJavaScript={`
             (function() {
               document.documentElement.style.setProperty('--status-bar-height', '${statusBarHeight}px');

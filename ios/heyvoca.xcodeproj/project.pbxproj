@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		04ADEAFF22622694C78122C0 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F3ABD8E155FEA543BE55D95 /* WidgetKit.framework */; };
 		05E475AE7ACEFC177246D437 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3CFC9896444729291D865686 /* Foundation.framework */; };
+		067AFEAFDFCD1C9EE854A9F9 /* HeyAudioModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-heyvoca.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-heyvoca.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		2BAD51B5C626513B1B3F68BA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
@@ -28,6 +29,7 @@
 		B7CC5CC50817305EC8FAE8D2 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F5AF3F251E8D4E92A62872B8 /* SwiftUI.framework */; };
 		D002FC05DAAA543B756A8881 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F3622AC2A4F01B184D8C6409 /* Assets.xcassets */; };
 		D5ADA419C9BE569394469507 /* HeyWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */; };
+		E458B9D8058793994508270A /* HeyAudioModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */; };
 		F0A39CCD81D7C9AE05D2396A /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91C6F09DBA314EDD8F2FF48 /* SceneDelegate.swift */; };
 		F7973FE5E49F45C08483C780 /* BootSplash.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 78EC8998474F4CF580164ECE /* BootSplash.storyboard */; };
 /* End PBXBuildFile section */
@@ -84,11 +86,13 @@
 		B57327992E8C124900CF59F3 /* heyvoca.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = heyvoca.storekit; sourceTree = "<group>"; };
 		B5AC77F42F5A17940072A6AD /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		B5C63F352F14CD54008B2F96 /* heyvoca.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = heyvoca.entitlements; path = heyvoca/heyvoca.entitlements; sourceTree = "<group>"; };
+		BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyAudioModule.m; path = heyvoca/HeyAudioModule.m; sourceTree = "<group>"; };
 		C91C6F09DBA314EDD8F2FF48 /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = heyvoca/SceneDelegate.swift; sourceTree = "<group>"; };
 		D9F29532AC6994D1F845D699 /* HeyWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = HeyWidget.entitlements; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F3622AC2A4F01B184D8C6409 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F5AF3F251E8D4E92A62872B8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
+		FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyAudioModule.swift; path = heyvoca/HeyAudioModule.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -134,6 +138,8 @@
 				C91C6F09DBA314EDD8F2FF48 /* SceneDelegate.swift */,
 				1BA5A855B5E11214ECA2FF7A /* HeyWidgetModule.swift */,
 				6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */,
+				FAE5A5CEC213AD15CACF7C75 /* HeyAudioModule.swift */,
+				BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */,
 			);
 			name = heyvoca;
 			sourceTree = "<group>";
@@ -414,6 +420,8 @@
 				F0A39CCD81D7C9AE05D2396A /* SceneDelegate.swift in Sources */,
 				A6AA62BC2A2FC6FA276C36B0 /* HeyWidgetModule.swift in Sources */,
 				D5ADA419C9BE569394469507 /* HeyWidgetModule.m in Sources */,
+				067AFEAFDFCD1C9EE854A9F9 /* HeyAudioModule.swift in Sources */,
+				E458B9D8058793994508270A /* HeyAudioModule.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

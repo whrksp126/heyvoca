@@ -12,6 +12,7 @@ import { playHapticPattern, warmUpHapticEngine, getHapticCaps } from '../utils/h
 import messaging from '@react-native-firebase/messaging';
 import analytics from '@react-native-firebase/analytics';
 import { handleListenSessionStart, handleListenControl } from '../services/listenPlayer';
+import { handleAudioMessage } from '../services/heyAudio';
 
 const handleWebViewMessage = async (
   event: { nativeEvent: { data: string } },
@@ -22,6 +23,12 @@ const handleWebViewMessage = async (
 ) => {
   try {
     const messageData = JSON.parse(event.nativeEvent.data);
+
+    // 앱 소리 재생기(효과음·배경음·발음) — 자주 오므로 맨 앞에서 바로 처리
+    if (typeof messageData?.type === 'string' && messageData.type.startsWith('audio_')) {
+      handleAudioMessage(messageData.type, messageData.props, webViewRef);
+      return;
+    }
 
     switch (messageData.type) {
       case 'requestFcmToken':

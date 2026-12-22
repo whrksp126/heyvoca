@@ -23,6 +23,7 @@ class MainApplication : Application(), ReactApplication {
               add(KeyboardInfoPackage())
               add(HeySpeechPackage())
               add(HeyWidgetPackage())
+              add(HeyAudioPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
