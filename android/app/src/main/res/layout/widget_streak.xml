@@ -1,48 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 1×1(약 57dp)부터 늘려 쓸 수 있게: 불꽃은 남는 높이를 채우고, 글자는 칸 크기에 맞춰 자동으로 줄어든다 -->
+<!-- 가로 2칸 × 세로 1칸. 홈 '연속 학습' 버튼과 같은 배치: 왼쪽 불꽃 · 오른쪽 'n일 연속' (오늘 학습 전이면 아래에 안내 한 줄) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/widget_root"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:background="@drawable/widget_bg"
-  android:gravity="center"
-  android:orientation="vertical"
-  android:padding="5dp">
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="14dp"
+  android:paddingEnd="10dp"
+  android:paddingTop="4dp"
+  android:paddingBottom="9dp">
 
   <ImageView
     android:id="@+id/widget_flame"
-    android:layout_width="match_parent"
-    android:layout_height="0dp"
-    android:layout_weight="1"
-    android:maxHeight="64dp"
-    android:adjustViewBounds="true"
+    android:layout_width="42dp"
+    android:layout_height="46dp"
     android:scaleType="fitCenter"
     android:src="@drawable/widget_fireball"
     android:contentDescription="@null" />
 
-  <TextView
-    android:id="@+id/widget_title"
-    android:layout_width="match_parent"
-    android:layout_height="20dp"
-    android:gravity="center"
-    android:autoSizeTextType="uniform"
-    android:autoSizeMinTextSize="9sp"
-    android:autoSizeMaxTextSize="18sp"
-    android:textColor="#5B3A30"
-    android:textStyle="bold"
-    android:maxLines="1"
-    android:text="0일 연속" />
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:layout_marginStart="10dp"
+    android:gravity="center_vertical"
+    android:orientation="vertical">
 
-  <TextView
-    android:id="@+id/widget_sub"
-    android:layout_width="match_parent"
-    android:layout_height="13dp"
-    android:gravity="center"
-    android:autoSizeTextType="uniform"
-    android:autoSizeMinTextSize="7sp"
-    android:autoSizeMaxTextSize="11sp"
-    android:textColor="#B08A3E"
-    android:textStyle="bold"
-    android:maxLines="1"
-    android:text="오늘 불을 붙여요" />
+    <TextView
+      android:id="@+id/widget_title"
+      android:layout_width="match_parent"
+      android:layout_height="28dp"
+      android:gravity="center_vertical|start"
+      android:autoSizeTextType="uniform"
+      android:autoSizeMinTextSize="12sp"
+      android:autoSizeMaxTextSize="22sp"
+      android:textColor="#5B3A30"
+      android:textStyle="bold"
+      android:maxLines="1"
+      android:text="0일 연속" />
+
+    <TextView
+      android:id="@+id/widget_sub"
+      android:layout_width="match_parent"
+      android:layout_height="15dp"
+      android:gravity="center_vertical|start"
+      android:autoSizeTextType="uniform"
+      android:autoSizeMinTextSize="8sp"
+      android:autoSizeMaxTextSize="11.5sp"
+      android:textColor="#B08A3E"
+      android:textStyle="bold"
+      android:maxLines="1"
+      android:text="오늘 불을 붙여요" />
+  </LinearLayout>
 </LinearLayout>

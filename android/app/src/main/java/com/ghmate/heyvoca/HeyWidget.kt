@@ -60,7 +60,9 @@ class HeyStreakWidget : AppWidgetProvider() {
       // 어제 기록까지만 있으면 오늘 학습 전 — 연속 일수는 그대로 두고 불꽃만 끈다
       val views = RemoteViews(ctx.packageName, R.layout.widget_streak)
       views.setTextViewText(R.id.widget_title, "${days}일 연속")
-      views.setTextViewText(R.id.widget_sub, if (lit) "오늘 학습 완료!" else if (days > 0) "오늘 불을 붙여요" else "첫 불을 붙여요")
+      // 홈 버튼과 같게 — 오늘 학습했으면 'n일 연속'만, 아직이면 아래에 안내 한 줄
+      views.setTextViewText(R.id.widget_sub, if (days > 0) "오늘 불을 붙여요" else "첫 불을 붙여요")
+      views.setViewVisibility(R.id.widget_sub, if (lit) android.view.View.GONE else android.view.View.VISIBLE)
       views.setImageViewResource(R.id.widget_flame, if (lit) R.drawable.widget_fireball else R.drawable.widget_fireball_off)
       val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(ctx, MainActivity::class.java)
       open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
