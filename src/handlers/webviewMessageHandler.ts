@@ -169,9 +169,9 @@ const handleWebViewMessage = async (
         break;
 
       case 'widgetUpdate': {
-        // 홈 화면 위젯 내용 — { kind: 'streak', data: { days, studied_today } } (Android 만, iOS 위젯은 아직)
+        // 홈 화면 위젯 내용 — { kind: 'streak', data: { days, studied_today } } (Android·iOS)
         try {
-          if (Platform.OS === 'android') NativeModules.HeyWidget?.update(JSON.stringify(messageData.props || {}));
+          NativeModules.HeyWidget?.update(JSON.stringify(messageData.props || {}));
         } catch (e) { console.log('[Widget] update 실패', e); }
         break;
       }
