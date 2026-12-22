@@ -21,6 +21,8 @@ import postMessageManager from '../webutils/postMessageManager'
 setNativeHandler((data) => handleNativeMessage({ nativeEvent: { data } }, bridgeRef, () => BackHandler.exitApp()))
 postMessageManager.init()
 
+if (__DEV__) global.hvGo = (to) => { window.localStorage.removeItem('hv2:learnSnap'); window.location.replace('/login'); setTimeout(() => window.location.replace(to), 300) }
+
 const fill = StyleSheet.absoluteFill
 
 /** iOS — 왼쪽 가장자리에서 오른쪽으로 밀면 뒤로 */

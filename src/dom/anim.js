@@ -107,7 +107,8 @@ function styleOf(m, w, h) {
   if (tf.length) o.transform = tf
   if (m.opacity) o.opacity = g('opacity')
   // % 이동은 크기를 재기 전엔 자리를 모른다 — 재기 전 한두 프레임은 감춘다
-  if ((m.xp && w.value === 0 && g('xp') !== 0) || (m.yp && h.value === 0 && g('yp') !== 0)) o.opacity = 0
+  // (스타일에서 키가 빠지면 앞 값이 남으므로 opacity 는 늘 적는다)
+  if (m.xp || m.yp) o.opacity = (m.xp && w.value === 0 && g('xp') !== 0) || (m.yp && h.value === 0 && g('yp') !== 0) ? 0 : m.opacity ? g('opacity') : 1
   if (m.width) o.width = g('width')
   if (m.height) o.height = g('height')
   if (m.widthp) o.width = `${g('widthp')}%`
@@ -126,6 +127,14 @@ function styleOf(m, w, h) {
 }
 
 const last = (a) => a[a.length - 1]
+/** x:'100%' → x:0 처럼 단위가 섞이면 px·% 두 키를 모두 채워 같이 움직이게 한다 */
+function pair(...sets) {
+  for (const k of ['x', 'y']) {
+    const p = `${k}p`
+    if (!sets.some((o) => o[p])) continue
+    for (const o of sets) { if (o[p] && !o[k]) o[k] = o[p].map(() => 0); else if (o[k] && !o[p]) o[p] = o[k].map(() => 0) }
+  }
+}
 
 /**
  * 움직임 훅 — motion.* 과 CSS transition 이 같이 쓴다.
@@ -135,10 +144,11 @@ export function useMotion({ initial, animate, exit, transition, onAnimationCompl
   const pres = useContext(PresenceCtx)
   const still = useReducedMotion()
   const st = useRef(null)
-  const A = flat(animate, env), S = flat(statics, env), X = flat(exit, env)
+  const A = flat(animate, env), S = flat(statics, env), X = flat(exit, env), I0 = initial ? flat(initial, env) : {}
+  pair(A, S, X, I0)
   if (!st.current) {
     const noInit = initial === false || (pres && pres.initial === false)
-    const I = noInit ? {} : flat(initial, env)
+    const I = noInit ? {} : I0
     const m = {}
     for (const k of new Set([...Object.keys(A), ...Object.keys(I), ...Object.keys(X), ...Object.keys(S)])) {
       const b = S[k] ? last(S[k]) : DEF[k] ?? 0

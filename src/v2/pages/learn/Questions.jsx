@@ -87,7 +87,7 @@ function Veil({ open, children, onOpen, className = '', style, labelLeft = false
         <span pe="box-none" className={`pointer-events-none absolute inset-0 flex items-center ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ paddingLeft: labelLeft ? u(6) : 0 }}>
           <span role="button" aria-label="눌러서 보기" className="hv-body pointer-events-auto whitespace-nowrap"
             onPress={() => { feel.pick(); setShown(true); onOpen?.() }}
-            style={{ padding: `${u(5)} ${u(8)}`, fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700, cursor: 'pointer' }}>
+            style={{ padding: `${u(5)} ${u(8)}`, minHeight: u(28), fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700 }}>
             눌러서 보기
           </span>
         </span>
@@ -254,7 +254,7 @@ function MatchCard({ tone, num, text, isWord, onPress, disabled, shake, sound, b
                 <Veil open={false} labelLeft onOpen={() => setSeen(true)} className="w-full" style={{ display: 'block' }}><span className="block" style={{ padding: `0 ${u(24)}` }}>{label}</span></Veil>
                 <AnimatePresence initial={false}>
                   {!seen && (
-                    <motion.span key="spk" aria-hidden className="pointer-events-none absolute flex items-center" style={{ right: 0, top: '50%', marginTop: u(-11) }} initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.22 } }}>
+                    <motion.span key="spk" aria-hidden className="pointer-events-none absolute flex items-center" style={{ right: 0, top: 0, bottom: 0 }} initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.22 } }}>
                       <Img src={icSpeaker} w={22} />
                     </motion.span>
                   )}

@@ -1,7 +1,7 @@
 // svg 안쪽 도형 — 색 변수(var(--c-…))와 currentColor 를 풀어 react-native-svg 로 그린다.
 import React from 'react'
 import * as S from 'react-native-svg'
-import { color, gradient, px } from './css'
+import { color, gradient, px, rgba } from './css'
 import { useEnv, useInh } from './env'
 
 const MAP = { path: S.Path, rect: S.Rect, circle: S.Circle, ellipse: S.Ellipse, line: S.Line, polygon: S.Polygon, polyline: S.Polyline, g: S.G, defs: S.Defs, clipPath: S.ClipPath, text: S.Text, linearGradient: S.LinearGradient, radialGradient: S.RadialGradient, stop: S.Stop, use: S.Use, mask: S.Mask }
@@ -25,7 +25,7 @@ function shape(tag) {
 export const shapes = Object.fromEntries(SVG_TAGS.map((t) => [t, shape(t)]))
 
 const pt = (r, deg) => [50 + r * Math.sin((deg * Math.PI) / 180), 50 - r * Math.cos((deg * Math.PI) / 180)]
-const op = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return [c, 1]; const p = m[1].split(',').map((x) => x.trim()); return [`rgb(${p[0]},${p[1]},${p[2]})`, p[3] === undefined ? 1 : +p[3]] }
+const op = (c) => { const p = rgba(c.trim()); return p ? [`rgb(${p[0]},${p[1]},${p[2]})`, p[3]] : [c, 1] }
 
 let seq = 0
 /** 배경 그라디언트 — 상자를 가득 채운다. mask 가 있으면(방사형 가림) 색 끝을 그만큼 흐린다 */

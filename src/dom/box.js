@@ -14,7 +14,7 @@ import { GRAY } from './gray'
 import { mark } from './measure'
 
 const INLINE = new Set(['span', 'b', 'strong', 'em', 'i', 'a', 'br', 'small', 'u', 'mark'])
-const ATOM = new Set(['img', 'svg', 'button', 'input', 'label', 'textarea'])
+const ATOM = new Set(['button', 'input', 'label', 'textarea'])
 const SVGSET = new Set(SVG_TAGS)
 const AView = Animated.View
 const APress = Animated.createAnimatedComponent(Pressable)
@@ -34,7 +34,7 @@ function kindOf(el) {
   const d = c.display
   if (d === 'inline-block' || d === 'inline-flex') return 'atom'
   if (d && d !== 'inline') return 'el'
-  if (INLINE.has(tag)) return el.type.__motion || BOXY.some((k) => c[k] !== undefined && c[k] !== 0) ? 'atom' : 'text'
+  if (INLINE.has(tag)) return el.type.__motion || (c.WebkitTextStroke && c.WebkitTextStroke !== '0') || BOXY.some((k) => c[k] !== undefined && c[k] !== 0 && k !== 'marginLeft' && k !== 'marginRight') ? 'atom' : 'text'
   return ATOM.has(tag) ? 'atom' : 'el'
 }
 
@@ -246,7 +246,7 @@ function layoutKids(kids, r, inh, simple) {
   }
   if (d === 'grid' && r.cols) {
     const n = r.cols.length, rows = []
-    const cg = r.inner.columnGap ?? r.inner.gap ?? 0, rg = r.inner.rowGap ?? r.inner.gap ?? 0
+    const [cg, rg] = r.gaps || [0, 0]
     for (let i = 0; i < kids.length; i += n) rows.push(kids.slice(i, i + n))
     const center = r.justifyItems === 'center'
     const node = rows.map((row, i) => (
@@ -260,6 +260,10 @@ function layoutKids(kids, r, inh, simple) {
   const out = []; let run = [], atom = false, text = false
   const p = { ...inh, parent: 'block' }
   let onlyText = null
+  // span 안에 컴포넌트 하나만 있는 것 — 웹에서는 글줄이라 부모 글자의 줄 높이만큼 자리를 차지한다
+  if (r.inlineTag && kids.length === 1 && isValidElement(kids[0]) && !kids[0].type.__tag && !kids[0].type.$$typeof) {
+    return { node: <View style={{ minHeight: typeof inh.lh === 'number' ? inh.size * inh.lh : inh.lh.px, justifyContent: 'center', alignItems: JUST[inh.align] || 'flex-start' }}><InhCtx.Provider value={{ ...inh, parent: 'row' }}>{keyed(kids[0], 0)}</InhCtx.Provider></View>, inh: p }
+  }
   const push = (k) => {
     if (!run.length) return
     const list = run.map((c, i) => keyed(c, i)); const had = text, at = atom
@@ -267,7 +271,7 @@ function layoutKids(kids, r, inh, simple) {
     if (!had) {
       const els = list.filter((c) => !isStr(c))
       if (!els.length) return
-      if (els.length === 1 && inh.align === 'left') out.push(keyed(els[0], k))
+      if (els.length === 1 && inh.align === 'left' && !r.inlineTag) out.push(keyed(els[0], k))
       else out.push(<View key={`r${k}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: JUST[inh.align] || 'flex-start' }}><InhCtx.Provider value={{ ...inh, parent: 'row' }}>{els}</InhCtx.Provider></View>)
       return
     }
@@ -318,7 +322,7 @@ function draw({ r, props, tag, env, setRef, keep, anim, measure, drop }) {
   }
   const isFlex = r.display === 'flex' || r.display === 'inline-flex'
   if (isFlex) { if (!inner.flexDirection) inner.flexDirection = 'row' } else { delete inner.flexDirection; delete inner.alignItems; delete inner.justifyContent; if (r.display !== 'grid') { delete inner.gap } }
-  if (r.display === 'grid') { delete inner.gap; delete inner.rowGap; delete inner.columnGap }
+  if (r.display === 'grid') { r.gaps = [inner.columnGap ?? inner.gap ?? 0, inner.rowGap ?? inner.gap ?? 0]; delete inner.gap; delete inner.rowGap; delete inner.columnGap }
   if (tag === 'button' && !isFlex && outer.height !== undefined) inner.justifyContent = 'center'
 
   const handlers = {}
@@ -370,7 +374,8 @@ function draw({ r, props, tag, env, setRef, keep, anim, measure, drop }) {
     const { paddingTop, paddingBottom, paddingLeft, paddingRight, flexDirection, alignItems, justifyContent, gap, rowGap, columnGap, flexWrap, ...frame } = inner
     const inside = { paddingTop, paddingBottom, paddingLeft, paddingRight, flexDirection: isFlex ? flexDirection : undefined, alignItems, justifyContent, gap, rowGap, columnGap, flexWrap, flexGrow: 1 }
     const S = anim ? AScroll : ScrollView
-    const sized = outer.flex !== undefined || outer.height !== undefined || (outer.position === 'absolute')
+    if (outer.flex !== undefined) { outer.flexGrow = outer.flex; outer.flexShrink = 1; outer.flexBasis = 0; delete outer.flex }
+    const sized = outer.flexGrow !== undefined || outer.height !== undefined || (outer.position === 'absolute')
     return (
       <S {...base} {...(props.scrollProps || {})} style={[{ flexGrow: 0, flexShrink: 1 }, sized && { flexGrow: undefined }, frame, outer, anim]} contentContainerStyle={inside}
         horizontal={!!r.scrollX && !r.scrollY} scrollEnabled={!r.lockY && props.scrollEnabled !== false} nestedScrollEnabled bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
@@ -407,6 +412,7 @@ function useBox(tag, props) {
   if (v) env = v
   const r = compute(css, env, inh, tag)
   r.pinh = inh
+  r.inlineTag = INLINE.has(tag) && css.display === undefined
   if (v) r.vars = v
   const parentFlex = inh.parent === 'row' || inh.parent === 'col'
   if (r.display === 'inline' || r.display === 'inline-block' || r.display === 'inline-flex') { if (!parentFlex) r.inline = true }
@@ -439,7 +445,11 @@ function InText({ tag, props, env, inh }) {
   if (r.opacity !== undefined) st.opacity = r.opacity
   const kids = flatten(props.children).map((c, k) => (isStr(c) ? fixString(c, i) : keyed(c, k)))
   const press = props.onClick || props.onPress
-  return <Text style={st} onPress={press} suppressHighlighting>{kids.every((c) => typeof c === 'string') ? kids : <InhCtx.Provider value={i}>{kids}</InhCtx.Provider>}</Text>
+  const body = <Text style={st} onPress={press} suppressHighlighting>{kids.every((c) => typeof c === 'string') ? kids : <InhCtx.Provider value={i}>{kids}</InhCtx.Provider>}</Text>
+  // 글자 사이 여백(marginLeft·Right) — 글자 안에는 여백이 없으므로 빈칸 하나의 크기로 낸다(빈칸 폭 ≈ 글자 크기의 1/4)
+  const ml = r.outer.marginLeft, mr = r.outer.marginRight
+  if (!(ml > 0) && !(mr > 0)) return body
+  return <Text>{ml > 0 ? <Text style={{ fontSize: ml * 4 }}> </Text> : null}{body}{mr > 0 ? <Text style={{ fontSize: mr * 4 }}> </Text> : null}</Text>
 }
 
 function imgSource(src, gray) {
@@ -476,6 +486,8 @@ function drawImg({ r, props, setRef, anim, measure, drop }) {
   if (anim) return <AView ref={setRef} pointerEvents="none" onLayout={measure} style={[outer, inner, anim]}><Image {...common} onLoad={props.onLoad} style={{ width: '100%', height: '100%' }} /></AView>
   return <Image ref={setRef} {...common} onLoad={props.onLoad} onError={props.onError} style={[outer, inner]} pointerEvents="none" />
 }
+const SVG_INH = ['fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'opacity']
+const G = shapes.g
 function drawSvg({ r, props, setRef, anim, measure, drop, env }) {
   const { outer, inner } = r
   if (r.tf.length && !drop) outer.transform = rnTransform(r.tf)
@@ -489,7 +501,7 @@ function drawSvg({ r, props, setRef, anim, measure, drop, env }) {
   const C = anim ? AView : View
   return (
     <C ref={setRef} pointerEvents="none" onLayout={measure} style={[inner, outer, { overflow: 'visible' }, anim]}>
-      <InhCtx.Provider value={r.inh}><SvgRoot width="100%" height="100%" viewBox={props.viewBox} preserveAspectRatio={props.preserveAspectRatio} style={{ overflow: 'visible' }}>{props.children}</SvgRoot></InhCtx.Provider>
+      <InhCtx.Provider value={r.inh}><SvgRoot width="100%" height="100%" viewBox={props.viewBox} preserveAspectRatio={props.preserveAspectRatio} style={{ overflow: 'visible' }}>{SVG_INH.some((k) => props[k] !== undefined) ? <G {...Object.fromEntries(SVG_INH.filter((k) => props[k] !== undefined).map((k) => [k, props[k]]))}>{props.children}</G> : props.children}</SvgRoot></InhCtx.Provider>
     </C>
   )
 }

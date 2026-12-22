@@ -1,3 +1,4 @@
+import * as tags from '../../../dom/tags'
 import { rectOf } from '../../../dom/measure'
 import { useEffect, useRef, useState } from 'react'
 import usePress from '../../components/usePress'
@@ -64,7 +65,7 @@ function Card({ tone = 'cream', tag, children, height, onPress, label }) {
   const T = TONE[tone]
   const { pressed, handlers } = usePress(onPress, { minMs: 80 })
   const d = 4 // 눌림은 윗면만 내려가게(바깥 크기 고정)
-  const Box = onPress ? 'button' : 'div'
+  const Box = onPress ? tags.button : tags.div
   return (
     <Box {...(onPress ? { type: 'button', 'aria-label': label, ...handlers } : {})}
       className={`relative block w-full text-left ${onPress ? 'select-none touch-manipulation' : ''}`}

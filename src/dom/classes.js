@@ -35,7 +35,7 @@ const FIX = {
   'max-w-none': { maxWidth: 'none' }, 'border-transparent': { borderColor: 'transparent' }, 'mt-auto': { marginTop: 'auto' }, 'ml-auto': { marginLeft: 'auto' }, 'mx-auto': { marginLeft: 'auto', marginRight: 'auto' },
   'transition-transform': { transition: 'transform 150ms' }, 'transition-colors': { transition: 'background 150ms' }, 'transition-[left]': { transition: 'left 150ms' },
   border: { borderWidth: 1 }, 'border-2': { borderWidth: 2 }, 'border-b-0': { borderBottomWidth: 0 }, 'border-b-2': { borderBottomWidth: 2 },
-  'hv-root': { fontFamily: 'jua', color: 'var(--hv-ink)', background: 'var(--hv-bg)', $root: true },
+  'hv-root': { fontFamily: 'jua', color: 'var(--hv-ink)', $root: true },
   'hv-card-lock': { $card: 'lock' }, 'hv-cd-daily': { $card: 'hv-cd-daily' }, 'hv-cd-streak': { $card: 'hv-cd-streak' }, 'hv-cd-stats': { $card: 'hv-cd-stats' },
 }
 const PAD = { p: ['Top', 'Right', 'Bottom', 'Left'], px: ['Left', 'Right'], py: ['Top', 'Bottom'], pt: ['Top'], pb: ['Bottom'], pl: ['Left'], pr: ['Right'] }
