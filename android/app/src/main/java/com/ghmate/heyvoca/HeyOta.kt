@@ -1,6 +1,7 @@
 package com.ghmate.heyvoca
 
 import android.content.Context
+import android.util.Log
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -11,6 +12,8 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 
 /**
@@ -47,6 +50,7 @@ object HeyOta {
     }
     val f = File(root(c), "$cur/index.android.bundle")
     if (cur.isNotEmpty() && f.exists()) { running = cur; path = f.absolutePath }
+    Log.i("HeyOta", "run=${running.ifEmpty { "builtin" }}")
     return path
   }
 
@@ -77,11 +81,12 @@ class HeyOtaModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
 
   @ReactMethod fun install(manifest: String, base: String, promise: Promise) {
     pool.execute {
-      try { promise.resolve(run(JSONObject(manifest), manifest, base)) } catch (e: Throwable) { promise.reject("ota", e.message, e) }
+      try { val r = run(JSONObject(manifest), base); Log.i("HeyOta", "install=$r"); promise.resolve(r) }
+      catch (e: Throwable) { Log.w("HeyOta", "install 실패: $e"); promise.reject("ota", e.message, e) }
     }
   }
 
-  private fun run(m: JSONObject, raw: String, base: String): String {
+  private fun run(m: JSONObject, base: String): String {
     val id = m.getString("id")
     require(Regex("[A-Za-z0-9_-]{1,64}").matches(id)) { "id" }
     val p = HeyOta.prefs(ctx)
@@ -91,22 +96,12 @@ class HeyOtaModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     val tmp = File(root, "$id.tmp").apply { mkdirs() }
     val files = m.getJSONArray("files")
     val canon = tmp.canonicalPath + File.separator
-    for (i in 0 until files.length()) {
-      val f = files.getJSONObject(i)
-      val rel = f.getString("path"); val sha = f.getString("sha256")
-      val out = File(tmp, rel)
-      require(out.canonicalPath.startsWith(canon)) { "path" }
-      if (out.exists() && hash(out.inputStream(), null) == sha) continue
-      out.parentFile?.mkdirs()
-      if (HeyOta.running.isNotEmpty() && take(File(root, "${HeyOta.running}/$rel").takeIf { it.exists() }?.inputStream(), out, sha)) continue
-      if (take(builtin(rel), out, sha)) continue
-      val con = URL("$base/ota/file/$sha").openConnection() as HttpURLConnection
-      con.connectTimeout = 15000; con.readTimeout = 30000
-      try {
-        check(con.responseCode == 200) { "http ${con.responseCode}" }
-        check(take(con.inputStream, out, sha)) { "sha $rel" }
-      } finally { con.disconnect() }
-    }
+    val net = Executors.newFixedThreadPool(6)
+    try {
+      val jobs = (0 until files.length()).map { i -> val f = files.getJSONObject(i); Callable { one(f.getString("path"), f.getString("sha256"), tmp, canon, base) } }
+      val got = net.invokeAll(jobs).map { try { it.get() } catch (e: ExecutionException) { throw e.cause ?: e } }
+      Log.i("HeyOta", "받음 ${got.count { it }} / 전체 ${got.size}")
+    } finally { net.shutdown() }
     check(File(tmp, "index.android.bundle").exists()) { "no bundle" }
     val dir = File(root, id)
     dir.deleteRecursively()
@@ -116,6 +111,23 @@ class HeyOtaModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
     p.edit().putString("cur", id).putString("prev", prev).putBoolean("ok", false).putInt("tries", 0).commit()
     root.listFiles()?.forEach { if (it.name != id && it.name != prev && it.name != HeyOta.running) it.deleteRecursively() }
     return "installed"
+  }
+
+  /** 파일 하나 — 지금 쓰는 묶음 → 앱에 든 파일 → 서버 순서. 서버에서 받았으면 true */
+  private fun one(rel: String, sha: String, tmp: File, canon: String, base: String): Boolean {
+    val out = File(tmp, rel)
+    require(out.canonicalPath.startsWith(canon)) { "path" }
+    if (out.exists() && hash(out.inputStream(), null) == sha) return false
+    out.parentFile?.mkdirs()
+    if (HeyOta.running.isNotEmpty() && take(File(HeyOta.root(ctx), "${HeyOta.running}/$rel").takeIf { it.exists() }?.inputStream(), out, sha)) return false
+    if (take(builtin(rel), out, sha)) return false
+    val con = URL("$base/ota/file/$sha").openConnection() as HttpURLConnection
+    con.connectTimeout = 15000; con.readTimeout = 30000
+    try {
+      check(con.responseCode == 200) { "http ${con.responseCode}" }
+      check(take(con.inputStream, out, sha)) { "sha $rel" }
+    } finally { con.disconnect() }
+    return true
   }
 
   /** 앱에 이미 든 그림·소리 — 같은 파일이면 다시 받지 않는다 */

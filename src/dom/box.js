@@ -572,7 +572,7 @@ function create(tag, motion) {
     const box = useBox(tag, props)
     const sticky = useRef(null)
     if (box.inh.inText) {
-      if (INLINE.has(tag) && !motion && kindOf({ type: El, props }) === 'text') return <InText tag={tag} props={props} env={box.env} inh={box.inh} />
+      if ((INLINE.has(tag) || tag === 'button') && !motion && kindOf({ type: El, props }) === 'text') return <InText tag={tag} props={props} env={box.env} inh={box.inh} />
       box.r.inh = { ...box.r.inh, inText: false }
     }
     if (!sticky.current) sticky.current = motion ? Motion : box.r.transition ? Trans : hasPct(box.r.tf) ? Pct : Static
