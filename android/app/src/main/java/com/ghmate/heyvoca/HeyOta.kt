@@ -1,10 +1,8 @@
 package com.ghmate.heyvoca
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
-import com.facebook.react.ReactApplication
-import com.facebook.react.ReactInstanceManager
-import com.facebook.react.bridge.JSBundleLoader
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -27,10 +25,14 @@ object HeyOta {
   private var picked = false
   private var path: String? = null
   var running = ""; private set
-  var reloaded = false; private set
-
-  /** 방금 받은 묶음으로 바로 다시 열 때 — 고르기를 처음부터 다시 한다 */
-  @Synchronized fun repick(c: Context): String? { picked = false; counted = false; path = null; running = ""; reloaded = true; val f = bundle(c); launched(c); return f }
+  /** 업데이트하느라 방금 다시 켠 것인지(한 번만 참) */
+  private var again: Boolean? = null
+  fun markReload(c: Context) { prefs(c).edit().putLong("reloadAt", System.currentTimeMillis()).commit() }
+  fun reloaded(c: Context): Boolean = again ?: run {
+    val at = prefs(c).getLong("reloadAt", 0)
+    if (at > 0) prefs(c).edit().remove("reloadAt").apply()
+    (System.currentTimeMillis() - at in 0..20000).also { again = it }
+  }
 
   fun root(c: Context) = File(c.filesDir, "ota")
   fun prefs(c: Context) = c.getSharedPreferences("hey_ota", Context.MODE_PRIVATE)
@@ -76,26 +78,21 @@ class HeyOtaModule(private val ctx: ReactApplicationContext) : ReactContextBaseJ
   private val pool = Executors.newSingleThreadExecutor()
   override fun getName() = "HeyOta"
   override fun getConstants(): Map<String, Any> = mapOf(
-    "id" to HeyOta.running, "version" to BuildConfig.VERSION_NAME, "build" to BuildConfig.VERSION_CODE, "enabled" to !BuildConfig.DEBUG, "reloaded" to HeyOta.reloaded)
+    "id" to HeyOta.running, "version" to BuildConfig.VERSION_NAME, "build" to BuildConfig.VERSION_CODE, "enabled" to !BuildConfig.DEBUG, "reloaded" to HeyOta.reloaded(ctx.applicationContext))
 
   @ReactMethod fun confirm() {
     val p = HeyOta.prefs(ctx)
     if (HeyOta.running.isNotEmpty() && p.getString("cur", "") == HeyOta.running) p.edit().putBoolean("ok", true).putInt("tries", 0).apply()
   }
 
-  /** 받아 둔 묶음으로 지금 바로 다시 연다 — React 가 들고 있는 '묶음 여는 법'을 새 파일로 바꾸고 화면만 새로 만든다 */
+  /** 받아 둔 묶음으로 지금 바로 다시 연다 — 화면만 새로 만들면 카메라 같은 모듈이 끊긴 화면을 부르다 죽어서, 앱을 통째로 다시 켠다 */
   @ReactMethod fun reload() {
+    val app = ctx.applicationContext
+    val main = app.packageManager.getLaunchIntentForPackage(app.packageName)?.component ?: return
+    HeyOta.markReload(app)
     ctx.runOnUiQueueThread {
-      try {
-        val app = ctx.applicationContext
-        val im = (app as ReactApplication).reactNativeHost.reactInstanceManager
-        val file = HeyOta.repick(app)
-        val loader = if (file != null) JSBundleLoader.createFileLoader(file) else JSBundleLoader.createAssetLoader(app, "assets://index.android.bundle", false)
-        val field = ReactInstanceManager::class.java.declaredFields.first { it.type == JSBundleLoader::class.java }
-        field.isAccessible = true
-        field.set(im, loader)
-        im.recreateReactContextInBackground()
-      } catch (e: Throwable) { Log.w("HeyOta", "reload 실패(다음에 켤 때 적용): $e") }
+      app.startActivity(Intent.makeRestartActivityTask(main))
+      Runtime.getRuntime().exit(0)
     }
   }
 
