@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { AppState, NativeModules, Platform } from 'react-native'
 import { backendUrl } from '../webutils/common'
+import { MOCK_ON } from '../v2/api/mock'
 import CookieManager from '@react-native-cookies/cookies'
 
 const Ota = NativeModules.HeyOta
@@ -9,7 +10,7 @@ const CHECK_MS = 15000 // 응답이 이보다 늦으면 끊고 다시 묻는다
 const RETRY_MS = 2500
 const GAP = 10 * 60 * 1000
 
-const ON = !!Ota?.enabled && import.meta.env.VITE_V2_MOCK !== '1' // 더미 확인용 빌드는 업데이트를 받지 않는다
+const ON = !!Ota?.enabled && !MOCK_ON // 더미 확인용 빌드는 업데이트를 받지 않는다
 let phase = ON ? 'check' : 'done' // check | net(연결을 기다리며 다시 시도) | install | done
 const subs = new Set()
 const set = (p) => { if (phase === p) return; phase = p; subs.forEach((f) => f()) }

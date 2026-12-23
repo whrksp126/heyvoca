@@ -114,8 +114,8 @@ function Crate({ total, incoming }) {
       {incoming && (
         // 밭에서 쑥 뽑혀(위로) → 상자 위로 넘어와 → 자기 자리로 떨어진다. 앞판은 이 위에 다시 그린다
         <motion.div className="absolute" style={{ left: u(x), top: u(y), width: u(CARROT_W), height: u(CARROT_W * 1.156) }}
-          initial={{ x: u(PULL.x - x), y: u(PULL.y - y), scale: 1.7 }}
-          animate={{ x: [u(PULL.x - x), u(PULL.x - x), u((PULL.x - x) * 0.4), u(0), u(0)], y: [u(PULL.y - y), u(PULL.y - y - 34), u(-92), u(-46), u(0)], scale: [1.7, 1.8, 1.5, 1, 1] }}
+          initial={{ x: u(PULL.x - x), y: u(PULL.y - y), scale: 2.5 }}
+          animate={{ x: [u(PULL.x - x), u(PULL.x - x), u((PULL.x - x) * 0.4), u(0), u(0)], y: [u(PULL.y - y), u(PULL.y - y - 34), u(-92), u(-46), u(0)], scale: [2.5, 2.5, 1.9, 1.1, 1] }}
           transition={{ duration: d, times: [0, 0.3, 0.6, 0.84, 1], ease: ['easeOut', 'easeInOut', 'easeIn', 'easeIn'] }}>
           <Img src={carrot} style={{ left: 0, top: 0, width: u(CARROT_W), transform: `rotate(${r}deg)` }} />
         </motion.div>

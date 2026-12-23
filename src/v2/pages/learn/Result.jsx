@@ -182,7 +182,7 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
       <div className="flex-1" style={{ minHeight: u(56) }} />
       <div className="relative" style={{ width: u(390) }}><FarmScene farm={after} before={before} /></div>
       <div className="relative flex flex-col items-center" style={{ marginTop: u(4) }}>
-        <StreakCount days={shown} farm={shown === days ? after : before} popKey={shown === days ? 'up' : undefined} />
+        <StreakCount days={shown} farm={after} line={shown === days ? undefined : '당근에 물을 주고 있어요'} popKey={shown === days ? 'up' : undefined} />
       </div>
       {/* 칸은 불꽃만(선물은 홈·연속 학습 화면에서), 오늘 칸이 톡 나타난다 */}
       <div className="relative" style={{ marginTop: u(22) }}>

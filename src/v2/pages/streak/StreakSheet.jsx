@@ -179,7 +179,7 @@ export function farmLine(farm) {
 }
 
 /** 농장 아래 'N일 연속' + 안내 한 줄 */
-export function StreakCount({ days, farm, popKey }) {
+export function StreakCount({ days, farm, popKey, line }) {
   return (
     <>
       <div className="flex items-end" style={{ gap: u(3) }}>
@@ -187,7 +187,7 @@ export function StreakCount({ days, farm, popKey }) {
           style={{ display: 'inline-block', fontSize: u(52), lineHeight: 0.9, color: ORANGE }}>{days}</motion.span>
         <span style={{ fontSize: u(22), lineHeight: 1.1, color: INK }}>일 연속</span>
       </div>
-      <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>{farmLine(farm)}</span>
+      <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>{line || farmLine(farm)}</span>
     </>
   )
 }
