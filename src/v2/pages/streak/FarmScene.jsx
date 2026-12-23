@@ -213,7 +213,9 @@ export function WaterScene({ from = 0, stage = 0 }) {
           {step > 0 && DROPS.map((d, i) => <Drop key={i} {...d} fall={156 - 57 - 4} />)}
         </motion.span>
         <motion.div className="absolute inset-0" style={{ transformOrigin: '60% 60%' }} initial={{ rotate: 0 }} animate={{ rotate: pouring ? [0, -9, -6] : 0 }} transition={{ duration: 0.3 }}>
-          <img src={pouring ? canPour : canIdle} alt="" draggable={false} className="pointer-events-none absolute left-0 top-0 select-none" style={{ width: u(pouring ? 108 : 100) }} />
+          {/* 두 그림을 미리 올려 두고 보이는 것만 바꾼다 — 갈아 끼우면 새 그림을 푸는 동안 잠깐 사라진다 */}
+          <img src={canIdle} alt="" draggable={false} className="pointer-events-none absolute left-0 top-0 select-none" style={{ width: u(100), opacity: pouring ? 0 : 1 }} />
+          <img src={canPour} alt="" draggable={false} className="pointer-events-none absolute left-0 top-0 select-none" style={{ width: u(108), opacity: pouring ? 1 : 0 }} />
         </motion.div>
       </motion.div>
     </div>

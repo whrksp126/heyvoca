@@ -985,7 +985,7 @@ export default function LearnScreen() {
   // 뒤로가기 — 푸는 중이면 '학습을 그만할까요?' 시트, 결과·준비 화면이면 바로 나간다
   useBackHandler(() => { if (phase === 'play') askLeave(); else leave() })
 
-  const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak, onTypo: () => ov.toast('키를 살짝 잘못 누른 것 같아요. 빈칸만 다시 눌러 보세요!') }
+  const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak, onTypo: () => ov.toast('옆 키를 누른 것 같아요. 다시 눌러 보세요!') }
   const [areaH, setAreaH] = useState(0) // 문제가 놓일 수 있는 높이
   const [covered, setCovered] = useState(false) // 먼저 떠올려 보기 — 보기를 가린 동안 모르겠어요·힌트 버튼 잠금
   // 개발 확인용 — 자동 풀이 스크립트가 지금 문제를 읽는다(빌드에는 들어가지 않음)
