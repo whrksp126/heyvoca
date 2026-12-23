@@ -2,7 +2,8 @@ import { v2Fetch } from './client'
 import { useQuery, invalidateQuery } from './query'
 
 /** GET /v2/books → { all_count, books[{id,title,cover,count}] } — 내 단어장(상점에서 산 것 포함) (아직 더미만) */
-export const useMyBooks = () => useQuery(['v2', 'books'], () => v2Fetch('/books'), { staleTime: 30000 })
+export const getMyBooks = () => v2Fetch('/books')
+export const useMyBooks = () => useQuery(['v2', 'books'], getMyBooks, { staleTime: 30000 })
 /** GET /v2/books/words?id=all|<id> → { id, title, cover, words[{word,meaning,stage}] } */
 export const useBookWords = (id) => useQuery(['v2', 'book-words', id], () => v2Fetch('/books/words', 'GET', { id }), { staleTime: 30000, enabled: !!id })
 

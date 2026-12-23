@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import { Keyboard } from 'react-native'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useDictHome, suggestWords, useDictWord, addToMyBook, useMyBooks, useMe } from '../../api'
@@ -80,12 +81,15 @@ function Bubble({ children, style }) {
   )
 }
 
+const BLANK = { q: '', word: '' }
+const recentSubs = new Set() // 사전이 두 장 겹쳐도(사진에서 연 단어) 최근 검색어를 같이 쓴다
 function useRecent(seed) {
   const [list, setList] = useState(() => {
     try { return JSON.parse(localStorage.getItem(RECENT_KEY)) } catch { return null }
   })
   useEffect(() => { if (list === null && seed) setList(seed) }, [seed, list])
-  const save = (next) => { setList(next); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* 무시 */ } }
+  useEffect(() => { recentSubs.add(setList); return () => recentSubs.delete(setList) }, [])
+  const save = (next) => { recentSubs.forEach((f) => f(next)); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* 무시 */ } }
   return {
     list: list || [],
     push: (w) => save([w, ...(list || []).filter((x) => x !== w)].slice(0, 10)),
@@ -110,8 +114,8 @@ function BookRow({ cover, title, sub, onPress, last, strong }) {
   )
 }
 
-function HomeView({ recent, books, onPick, onOpenBook, focused }) {
-  const few = (books?.books?.length ?? 0) <= 4
+function HomeView({ recent, books, onPick, onOpenBook, typing }) {
+  const few = (books?.books?.length ?? 0) <= 4 && !typing // 키보드가 올라와 자리가 좁으면 마스코트만 쉰다
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ width: COL }}>
       <div className="flex items-center justify-between">
@@ -127,8 +131,6 @@ function HomeView({ recent, books, onPick, onOpenBook, focused }) {
         ))}
       </div>
 
-      {/* 검색창을 누르면(키보드가 올라오면) 최근 검색어만 — 단어장·마스코트는 숨긴다 */}
-      {!focused && <>
       {/* 내 단어장 — 맨 위는 내 모든 단어, 그 아래 단어장(상점에서 산 것 포함) */}
       <div className="flex items-center justify-between" style={{ marginTop: u(22) }}>
         <span style={{ fontSize: u(16) }}>내 단어장</span>
@@ -155,7 +157,6 @@ function HomeView({ recent, books, onPick, onOpenBook, focused }) {
           </div>
         </div>
       )}
-      </>}
     </div>
   )
 }
@@ -171,6 +172,9 @@ function Center({ img, w = 150, title, sub, children }) {
     </div>
   )
 }
+
+// 띄어쓰기·하이픈·아포스트로피를 뺀 글자 — part time 으로 part-time 을 찾는다(서버와 같은 규칙)
+const plainKey = (t) => (t || '').toLowerCase().replace(/[\s\-‐-―'’.·]/g, '')
 
 /** 입력 중 — 연관 검색어는 위에서 아래로 목록, 없으면 마스코트만 가운데 */
 function SuggestView({ q, items, loading, onPick }) {
@@ -198,7 +202,10 @@ function SuggestView({ q, items, loading, onPick }) {
 function SuggestRow({ it, ql, last, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 70 })
   const w = it.word
-  const hit = w.startsWith(ql) ? ql.length : 0
+  // 적은 글자만큼 진하게 — 하이픈·띄어쓰기가 달라도 같은 글자까지
+  const want = plainKey(ql)
+  let hit = 0
+  if (want && plainKey(w).startsWith(want)) { let n = 0; while (hit < w.length && n < want.length) { n += plainKey(w[hit]).length; hit += 1 } }
   return (
     <button type="button" {...handlers} className="relative flex w-full items-center text-left"
       style={{ minHeight: u(54), padding: `${u(8)} ${u(14)} ${u(8)} ${u(16)}`, gap: u(10), background: pressed ? 'rgba(180,150,110,.12)' : 'transparent' }}>
@@ -427,14 +434,19 @@ export default function DictPage({ close, initialWord = '' }) {
   const home = useDictHome().data
   const myBooks = useMyBooks().data
   const recent = useRecent(home?.recent)
-  const [q, setQ] = useState(initialWord)
-  const [word, setWord] = useState(initialWord) // 확정 검색어
+  // 화면 기록 — { q: 적은 글자, word: 확정한 단어 }. 뒤로가기는 한 장씩 되돌리고, 첫 장에서 누르면 사전을 닫는다.
+  //   첫 장: 사전 첫 화면({q:'',word:''}) 또는 들고 들어온 단어(initialWord)
+  const [trail, setTrail] = useState([{ q: initialWord, word: initialWord }])
+  const { q, word } = trail[trail.length - 1]
   const [sug, setSug] = useState({ q: '', items: [], loading: false })
   const inputRef = useRef(null)
   const [focused, setFocused] = useState(false)
+  // 키보드를 내리면(뒤로가기·내리기 버튼) 검색창에서도 손을 뗀다
+  useEffect(() => { const k = Keyboard.addListener('keyboardDidHide', () => inputRef.current?.blur()); return () => k.remove() }, [])
   const detail = useDictWord(word)
-  const pickRef = useRef(null)
-  const openOcr = (autoSource) => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={(w) => pickRef.current?.(w)} autoSource={autoSource} />, { title: '사진으로 찾기', bare: true })
+  // 사진에서 고른 단어 — 사진 화면 위에 새로 얹는다. 뒤로 가면 찾은 단어 목록이 그대로 있다
+  const openWord = (w) => ov.openFullSheet(({ close: c }) => <DictPage close={c} initialWord={norm(w)} />, { title: '단어', bare: true })
+  const openOcr = (autoSource) => ov.openFullSheet(({ close: c }) => <OcrPage close={c} learning={ja ? 'ja' : 'en'} onPick={(w) => openWord(w)} autoSource={autoSource} />, { title: '사진으로 찾기', bare: true })
   useEffect(() => {
     const r = takeOcrResume()
     if (r) setTimeout(() => openOcr(r.source), 350)
@@ -452,13 +464,28 @@ export default function DictPage({ close, initialWord = '' }) {
 
   // 어디서 들어온 말이든(말로 찾기 'Apple', 사진 'apple,') 같은 모양으로 — 사전 결과와 글자가 달라 '찾는 중'에 멈추지 않게
   const norm = (w) => (w || '').trim().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase()
-  const pick = (raw) => { const w = norm(raw); if (!w) return; setQ(w); setWord(w); recent.push(w); inputRef.current?.blur() }
-  pickRef.current = pick
+  const pick = (raw) => {
+    const w = norm(raw); if (!w) return
+    recent.push(w); inputRef.current?.blur()
+    setTrail((t) => (t[t.length - 1].word === w ? t : [...t, { q: w, word: w }]))
+  }
+  useEffect(() => { if (initialWord) recent.push(initialWord) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const submit = () => pick(q)
-  const change = (v) => { setQ(v); setWord('') }
-  const clear = () => { setQ(''); setWord(''); inputRef.current?.focus() }
-  // 뒤로가기 — 검색 중·검색 결과면 사전 첫 화면으로(다른 화면에서 단어를 들고 들어왔으면 바로 닫는다)
-  useBackHandler(() => { setQ(''); setWord(''); inputRef.current?.blur() }, !!q.trim() && !(initialWord && word === initialWord))
+  // 적는 중에는 맨 위 장을 고쳐 쓰고, 다른 장에서 적기 시작하면 새 장을 얹는다. 다 지우면 사전 첫 화면으로.
+  const change = (v) => setTrail((t) => {
+    const top = t[t.length - 1]
+    const rest = !top.word && t.length > 1 ? t.slice(0, -1) : t
+    if (!v.trim() && !t[0].word) return [BLANK]
+    return [...rest, { q: v.trim() ? v : '', word: '' }]
+  })
+  const clear = () => { change(''); inputRef.current?.focus() }
+  // 뒤로가기(왼쪽 위 버튼·기기 뒤로가기 같은 규칙) — 검색 결과 → 적던 목록 → 사전 첫 화면 → 닫기
+  const back = () => {
+    if (trail.length > 1) { inputRef.current?.blur(); setTrail((t) => t.slice(0, -1)); return }
+    if (focused) { inputRef.current?.blur(); return }
+    close()
+  }
+  useBackHandler(back, trail.length > 1 || focused)
   // 단어는 {word, reading, language}, 예문은 글자 — 언어는 글자로 알아본다(일본어면 ja)
   const speak = (x) => {
     const t = typeof x === 'object' ? x : { word: x }
@@ -475,21 +502,21 @@ export default function DictPage({ close, initialWord = '' }) {
     if (res?.code === 200) ov.toast(res.data?.duplicate ? '이미 요청한 단어예요. 곧 추가할게요!' : '사전에 추가해 달라고 요청했어요')
     else ov.toast('요청하지 못했어요')
   }
-  const add = async () => { try { await addToMyBook(word); ov.toast('내 단어장에 추가했어요!') } catch { ov.toast('추가하지 못했어요') } }
+  const add = async () => { try { await addToMyBook(detail.data?.word || word); ov.toast('내 단어장에 추가했어요!') } catch { ov.toast('추가하지 못했어요') } }
 
   let body
   let key
   if (word) {
     const d = detail.data
-    if (!d || d.word !== word) { key = 'loading'; body = <SuggestView q={word} items={[]} loading onPick={pick} /> }
+    if (!d || (d.query ?? d.word) !== word) { key = 'loading'; body = <SuggestView q={word} items={[]} loading onPick={pick} /> }
     else if (!d.found) { key = 'empty'; body = <EmptyView onRegister={requestWord} /> }
     else { key = `w-${word}`; body = <DetailView d={d} onAdd={add} onSpeak={speak} onAllExamples={() => openAllExamples(d)} onStore={openStore} /> }
   } else if (q.trim()) {
     key = 'suggest'
-    body = <SuggestView q={q} items={sug.q === q ? sug.items : sug.items.filter((w) => (w.word || w).startsWith(q.trim().toLowerCase()))} loading={sug.loading} onPick={pick} />
+    body = <SuggestView q={q} items={sug.q === q ? sug.items : sug.items.filter((w) => plainKey(w.word || w).startsWith(plainKey(q)))} loading={sug.loading} onPick={pick} />
   } else {
     key = 'home'
-    body = <HomeView recent={recent} books={myBooks} onPick={pick} onOpenBook={openBook} focused={focused} />
+    body = <HomeView recent={recent} books={myBooks} onPick={pick} onOpenBook={openBook} typing={focused} />
   }
 
   return (
@@ -498,7 +525,7 @@ export default function DictPage({ close, initialWord = '' }) {
       {/* 머리글 */}
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} 0` }}>
         <div className="relative flex items-center">
-          <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
+          <RoundBtn label="뒤로" onPress={back}><IcBack /></RoundBtn>
           <h1 className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: u(22), color: INK }}>단어 사전</h1>
         </div>
       </div>

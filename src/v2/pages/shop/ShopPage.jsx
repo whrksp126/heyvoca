@@ -11,7 +11,8 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import header from '../../assets/hv/shop/header.webp'
 import gem from '../../assets/hv/profile/ic_gem.webp'
 import shieldArt from '../../assets/hv/streak/shield.webp'
-import BuySheet, { AFTER_BOOK_KEY } from './BuySheet'
+import BuySheet from './BuySheet'
+import { setAfterBook } from '../../lib/afterBook'
 import GemSheet from './GemSheet'
 import BookWordsPage from '../books/BookWordsPage'
 import { feel } from '../../lib/feel'
@@ -198,7 +199,7 @@ function BookStore({ shop, onBuy, onOpenBook }) {
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate" style={{ fontSize: u(15.5), lineHeight: 1.25 }}>{b.title}</span>
-                <span className="hv-body truncate" style={{ marginTop: u(3), fontSize: u(11.5), color: SUB }}>총 {b.total}단어 · 새 단어 +{b.new_words}개 (보유 {b.owned_words}개)</span>
+                <span className="hv-body truncate" style={{ marginTop: u(3), fontSize: u(11.5), color: SUB }}>총 {b.total}단어 · 보유 {b.owned_words}개</span>
                 <span className="flex items-center justify-between" style={{ marginTop: u(7) }}>
                   <Stars n={b.level} />
                   {b.bought
@@ -261,8 +262,8 @@ function GemChip({ n, onPlus }) {
  * 처마(간판 + 토끼) 아래에 탭(단어장 스토어 / 학습 아이템). 데이터는 /v2/shop.
  */
 export default function ShopPage({ close, initialTab = 'books' }) {
-  // 상점을 그냥 닫으면 '단어장 사면 새 단어 학습으로' 표식도 지운다(나중 구매 때 갑자기 학습으로 가지 않게)
-  useEffect(() => () => { try { sessionStorage.removeItem(AFTER_BOOK_KEY) } catch { /* noop */ } }, [])
+  // 상점을 그냥 닫으면 '단어장 사면 바로 학습' 부탁도 지운다(나중 구매 때 갑자기 학습으로 가지 않게)
+  useEffect(() => () => setAfterBook(null), [])
   const ov = useOverlay()
   const shop = useShop().data
   const [tab, setTab] = useState(initialTab)

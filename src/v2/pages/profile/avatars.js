@@ -2,7 +2,6 @@
 const urls = {
   '../../assets/hv/profile/av_artist@2x.webp': require('../../assets/hv/profile/av_artist.webp'),
   '../../assets/hv/profile/av_chef@2x.webp': require('../../assets/hv/profile/av_chef.webp'),
-  '../../assets/hv/profile/av_cool@2x.webp': require('../../assets/hv/profile/av_cool.webp'),
   '../../assets/hv/profile/av_crown@2x.webp': require('../../assets/hv/profile/av_crown.webp'),
   '../../assets/hv/profile/av_fight@2x.webp': require('../../assets/hv/profile/av_fight.webp'),
   '../../assets/hv/profile/av_happy@2x.webp': require('../../assets/hv/profile/av_happy.webp'),
@@ -22,23 +21,22 @@ const src = (id) => urls[`../../assets/hv/profile/av_${id}@2x.webp`]
 // 아바타 칸 바탕(파스텔) — 순서대로 돌려 쓴다
 const TILE = ['var(--c-FCE3E6,#FCE3E6)', 'var(--c-DDEBFB,#DDEBFB)', 'var(--c-DDF1DF,#DDF1DF)', 'var(--c-FDE9D2,#FDE9D2)', 'var(--c-EAE2FA,#EAE2FA)', 'var(--c-FBF1C9,#FBF1C9)']
 
-const FACES = ['happy', 'smile', 'wink', 'love', 'shy', 'wow', 'sleepy', 'fight', 'laugh', 'tear', 'cool', 'think']
+const FACES = ['happy', 'smile', 'wink', 'love', 'shy', 'wow', 'sleepy', 'fight', 'laugh', 'tear', 'think']
 
 // 얼굴마다 머리 자리(그림 상자 비율) — 그림마다 머리 크기·위치가 달라서 코스튬을 여기에 맞춘다.
-// cx: 머리 가운데 x · crown: 정수리 y · hw: 머리 폭 · rot: 머리 기울기(도). 그림 알파에서 잰 값(scripts 없이 1회 측정).
+// cx: 머리 가운데 x · crown: 정수리 y · hw: 머리 폭 · rot: 머리 기울기(도) · eye: 두 눈 가운데 y(안경 자리). 그림 알파에서 잰 값(scripts 없이 1회 측정).
 const HEAD = {
-  happy: { cx: 0.497, crown: 0.301, hw: 0.923 },
-  smile: { cx: 0.5, crown: 0.298, hw: 0.927 },
-  wink: { cx: 0.495, crown: 0.298, hw: 0.927 },
-  love: { cx: 0.497, crown: 0.298, hw: 0.922 },
-  shy: { cx: 0.497, crown: 0.305, hw: 0.923 },
-  wow: { cx: 0.437, crown: 0.386, hw: 0.82 },
-  sleepy: { cx: 0.394, crown: 0.456, hw: 0.724 },
-  fight: { cx: 0.497, crown: 0.309, hw: 0.924 },
-  laugh: { cx: 0.523, crown: 0.43, hw: 0.756 },
-  tear: { cx: 0.5, crown: 0.302, hw: 0.93 },
-  cool: { cx: 0.442, crown: 0.385, hw: 0.821 },
-  think: { cx: 0.378, crown: 0.469, hw: 0.702 },
+  happy: { cx: 0.497, crown: 0.301, hw: 0.923, eye: 0.58 },
+  smile: { cx: 0.5, crown: 0.298, hw: 0.927, eye: 0.58 },
+  wink: { cx: 0.495, crown: 0.298, hw: 0.927, eye: 0.58 },
+  love: { cx: 0.497, crown: 0.298, hw: 0.922, eye: 0.585 },
+  shy: { cx: 0.497, crown: 0.305, hw: 0.923, eye: 0.61 },
+  wow: { cx: 0.437, crown: 0.386, hw: 0.82, eye: 0.575 },
+  sleepy: { cx: 0.394, crown: 0.456, hw: 0.724, eye: 0.59 },
+  fight: { cx: 0.497, crown: 0.309, hw: 0.924, eye: 0.615 },
+  laugh: { cx: 0.523, crown: 0.43, hw: 0.756, eye: 0.535 },
+  tear: { cx: 0.5, crown: 0.302, hw: 0.93, eye: 0.58 },
+  think: { cx: 0.378, crown: 0.469, hw: 0.702, eye: 0.53 },
 }
 const REF = HEAD.happy
 
@@ -56,6 +54,14 @@ export function placeOn(face, p) {
   }
 }
 
+/** 안경 자리 — 눈 높이에 맞춘다. w 는 기준 얼굴에서의 폭, ratio 는 안경 그림의 높이/폭 */
+export function eyesOn(face, w, ratio = 0.4) {
+  const h = face?.head || REF
+  const gw = w * (h.hw / REF.hw)
+  // 얼굴 상자 비율이 196:236 이라 폭 비율을 높이 비율로 바꿔 가운데를 맞춘다
+  return { w: gw, cx: h.cx, top: (h.eye ?? REF.eye) - (gw * ratio * (196 / 236)) / 2, rot: h.rot || 0 }
+}
+
 /**
  * 코스튬 — 얼굴 위에 겹치는 소품(얼굴·프레임과 따로 고른다).
  * 위치는 얼굴 그림 상자 기준 비율: w(폭) · cx(가운데 x) · bottom(소품 아래 끝 y) · rot(기울기)
@@ -71,12 +77,15 @@ export const COSTUMES = [
   { id: 'safari', name: '탐험 모자', parts: [{ src: cosSrc('safari'), w: 0.72, cx: 0.5, bottom: 0.435 }] },
   { id: 'chef', name: '요리사 모자', parts: [{ src: cosSrc('chef'), w: 0.6, cx: 0.5, bottom: 0.43 }] },
   { id: 'crown', name: '왕관', parts: [{ src: cosSrc('crown'), w: 0.42, cx: 0.5, bottom: 0.36 }] },
-  { id: 'artist', name: '화가 베레모', parts: [{ src: cosSrc('beret'), w: 0.5, cx: 0.52, bottom: 0.385, rot: 6 }], glasses: true },
+  { id: 'artist', name: '화가 베레모', parts: [{ src: cosSrc('beret'), w: 0.54, cx: 0.5, bottom: 0.4, rot: -4 }], eyewear: 'round' },
+  { id: 'sunglasses', name: '선글라스', parts: [], eyewear: 'sun' },
 ]
 export const costumeOf = (id) => COSTUMES.find((c) => c.id === id) || null
 
 /** 예전 저장값(아바타 칸에 코스튬 id) → 얼굴 happy + 그 코스튬 */
 export function lookOf(avatar, costume) {
+  // 선글라스 얼굴은 코스튬으로 옮겼다
+  if (avatar === 'cool') return { face: AVATARS[1], costume: costumeOf(costume) || costumeOf('sunglasses') }
   if (costumeOf(avatar)) return { face: AVATARS[0], costume: costumeOf(costume) || costumeOf(avatar) }
   return { face: AVATARS.find((a) => a.id === avatar) || AVATARS[0], costume: costumeOf(costume) }
 }

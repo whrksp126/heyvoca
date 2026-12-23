@@ -19,7 +19,9 @@ import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
 import GemSheet from '../shop/GemSheet'
-import { AFTER_BOOK_KEY } from '../shop/BuySheet'
+import ShopPage from '../shop/ShopPage'
+import { setAfterBook } from '../../lib/afterBook'
+import { getMyBooks } from '../../api/books'
 import { QuizSheet } from '../settings/SettingSheets'
 import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
@@ -376,7 +378,9 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
   const isNew = mode === 'new'
   const T = {
     loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'search' },
-    empty: reason === 'daily_limit_or_no_words'
+    empty: reason === 'no_book'
+      ? { title: '첫 단어장을 골라 볼까요?', sub: '상점에서 마음에 드는 단어장을 데려오면\n바로 단어 학습을 시작할 수 있어요!', art: 'wave' }
+      : reason === 'daily_limit_or_no_words'
       ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: 'wave' }
       : isNew
         ? { title: '배울 새 단어를 다 배웠어요', sub: '단어장의 단어를 모두 배웠어요!\n상점에서 새 단어장을 골라 볼까요?', art: 'wave' }
@@ -405,7 +409,7 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
               <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-3E9483,#3E9483)', 4) }}>더 배울래요</span>
             </Slab>
           )}
-          {phase === 'empty' && isNew && reason !== 'daily_limit_or_no_words' && (
+          {phase === 'empty' && (isNew || reason === 'no_book') && reason !== 'daily_limit_or_no_words' && (
             <Slab label="상점 가기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16} onPress={onShop} style={{ width: u(150), height: u(52) }}>
               <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>상점 가기</span>
             </Slab>
@@ -594,6 +598,12 @@ export default function LearnScreen() {
   const focusUsed = useRef(false)
   const comboHit = useRef(0) // 이번 채점으로 넘어선 콤보 축하 기준(5·10·20…) — 다음 슬라이드 앞에 안내
   const firstIdRef = useRef(null)
+  // 배울 단어가 없을 때 — 단어장이 아예 없으면(신규 가입) '다 배웠어요'가 아니라 첫 단어장을 고르게 안내한다
+  const goEmpty = async (reason) => {
+    let r = reason
+    if (!MOCK_ON) { try { const b = await getMyBooks(); if (!b?.all_count) r = 'no_book' } catch { /* 원래 이유 그대로 */ } }
+    setEmpty(r); setPhase('empty')
+  }
   const start = useCallback(async (force = false, ids = null) => {
     setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); runRef.current = 0; setComboFlash(null); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
     hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
@@ -626,7 +636,7 @@ export default function LearnScreen() {
       // 설정 '매번 직접 고르기' — 먼저 고르는 화면
       if (mode === 'new' && !ids && optsRef.current.new_order === 'pick') {
         const c = await getNewCandidates()
-        if (!c?.words?.length) { setEmpty('no_words'); setPhase('empty'); return }
+        if (!c?.words?.length) { await goEmpty('no_words'); return }
         setCands(c); setPhase('pick'); return
       }
       let words
@@ -647,9 +657,9 @@ export default function LearnScreen() {
           const more = await startStudy('plant', { force: true })
           sidRef.current = more?.session_id || null
           words = more?.words || []
-          if (!words.length) { setEmpty('no_words'); setPhase('empty'); return }
+          if (!words.length) { await goEmpty('no_words'); return }
         }
-        if (!words.length) { setEmpty(res?.empty_reason || 'no_words'); setPhase('empty'); return }
+        if (!words.length) { await goEmpty(res?.empty_reason || 'no_words'); return }
       }
       if (mode === 'sentence' && !words.some(canSentence)) { setEmpty('no_sentence'); setPhase('empty'); return }
       getItems().then((it) => { setItems(it); if (mode !== 'new') setStreak(it?.streak?.status === 'AT_RISK' ? 0 : it?.streak?.current || 0) }).catch(() => {})
@@ -988,10 +998,19 @@ export default function LearnScreen() {
   if (phase === 'play' && item && firstIdRef.current == null) firstIdRef.current = item.id
   const firstSlide = !!item && item.id === firstIdRef.current
 
+  // 상점은 이 화면 위에 얹는다 — 그냥 닫으면 여기로 돌아오고, 단어장을 사면 상점을 걷고 바로 학습을 시작한다
+  const openShop = () => {
+    setAfterBook(() => {
+      ov.closeAll()
+      if (mode === 'new') start(false)
+      else setTimeout(() => navigate('/v2/study?mode=plant', { replace: true, state: location.state }), 160) // 복습에서 왔으면 새로 산 단어부터 배운다
+    })
+    ov.openFullSheet(({ close }) => <ShopPage close={close} initialTab="books" />, { title: '상점', bare: true })
+  }
+
   if (phase === 'pick') return <PickWords data={cands} onStart={(ids) => start(false, ids)} onClose={leave} />
   if (phase === 'loading' || phase === 'empty' || phase === 'error') {
-    return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)}
-      onShop={() => { if (mode === 'new') { try { sessionStorage.setItem(AFTER_BOOK_KEY, 'plant') } catch { /* noop */ } } navigate('/v2?open=shop', { replace: true }) }} />
+    return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)} onShop={openShop} />
   }
 
   return (

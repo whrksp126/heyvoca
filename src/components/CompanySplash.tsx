@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 /*
  * 앱 시작 스플래시 — 회사(슬기로운 사업) 로고가 화면 가운데서 돌며 커지고, 세 고리가 선으로 그려진 뒤 색이 채워진다.
- * 모든 서비스 공통 연출. 로고가 다 채워지면 회사명이 떠오르고 약 2초 머문 뒤 판이 걷히며 웹 로딩 스플래시로 이어진다.
+ * 모든 서비스 공통 연출. 로고가 다 채워지면 회사명이 떠오르고 약 1초 머문 뒤 판이 걷히며 웹 로딩 스플래시로 이어진다.
  * 아래쪽에는 다른 앱들처럼 저작권 표기와 앱 버전을 작게 둔다. 판 색은 눈부신 흰색 대신 웹 화면과 같은 크림색 계열.
  *   ready: 웹이 첫 화면을 그렸는지(webSplashReady). 머문 시간이 끝났는데 아직이면 최대 MAX_WAIT_MS 까지만 더 기다린다.
  */
@@ -19,11 +19,11 @@ const RINGS = [
   { d: 'M278.112 285.936C246.017 318.02 193.98 318.021 161.883 285.938L173.905 273.919L185.929 261.9C204.745 280.708 235.251 280.707 254.066 261.898L257.687 258.28C278.501 237.472 278.501 203.736 257.687 182.928L161.883 87.1587L185.929 63.1216L281.732 158.891C315.827 192.975 315.827 248.234 281.732 282.317L278.112 285.936Z', len: 775 }
 ];
 
-const DRAW_MS = 1000;
-const FILL_MS = 350;
-const HOLD_MS = 1900; // 다 그린 로고 + 회사명이 머무는 시간
+const DRAW_MS = 500;
+const FILL_MS = 180;
+const HOLD_MS = 900; // 다 그린 로고 + 회사명이 머무는 시간
 const MAX_WAIT_MS = 1500; // 머문 뒤에도 웹이 준비 안 됐을 때 더 기다리는 상한
-const FADE_MS = 420;
+const FADE_MS = 220;
 const BG = '#FBF6EE';
 const INK = '#2F4A3E';
 const SUB = '#9A8F80';
@@ -55,7 +55,7 @@ export default function CompanySplash({ ready, onDone }: Props) {
       Animated.timing(draw, { toValue: 1, duration: DRAW_MS, easing: Easing.bezier(0.45, 0, 0.25, 1), useNativeDriver: false }),
       Animated.parallel([
         Animated.timing(fill, { toValue: 1, duration: FILL_MS, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-        Animated.timing(text, { toValue: 1, duration: 520, delay: 120, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+        Animated.timing(text, { toValue: 1, duration: 260, delay: 60, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
       ]),
       Animated.delay(HOLD_MS),
     ]).start(() => {

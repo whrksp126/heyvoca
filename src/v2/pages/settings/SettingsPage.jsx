@@ -8,6 +8,8 @@ import Backdrop from '../home/Backdrop'
 import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
+import SupportPage from '../support/SupportPage'
+import { openStoreReview } from '../support/review'
 import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
 import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, IdleSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../webutils/nativeBridge'
@@ -167,6 +169,8 @@ export default function SettingsPage({ close }) {
   const st = useSettings().data
   const sheet = (C, title) => () => ov.openSheet(({ close: c }) => <C close={c} />, { title, bare: true })
   const soon = (m = '곧 열려요') => () => ov.toast(m)
+  const support = () => ov.openFullSheet(({ close: c }) => <SupportPage close={c} />, { title: '고객지원', bare: true })
+  const review = () => openStoreReview().catch(() => ov.toast('스토어를 열지 못했어요'))
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
@@ -222,6 +226,8 @@ export default function SettingsPage({ close }) {
         {/* 기타 */}
         <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="기타" />
+          <Row title="고객지원" onPress={support} />
+          <Row title="별점·리뷰 남기기" onPress={review} />
           <Row title="라이선스" sub="소리·글꼴·사전 데이터·오픈소스 출처" onPress={sheet(LicenseSheet, '라이선스')} last />
         </Panel>
 
@@ -241,7 +247,7 @@ export default function SettingsPage({ close }) {
           <div className="relative flex flex-col items-center"
             style={{ backgroundColor: SAND, backgroundImage: `url(${groundTile})`, backgroundRepeat: 'repeat', backgroundSize: `${u(300)} auto`, backgroundPosition: 'center top', paddingTop: u(10), paddingBottom: `${padBot(14)}` }}>
             <div className="hv-body flex items-center" style={{ gap: u(10), fontSize: u(14.5), fontWeight: 500, color: '#5B4338' }}>
-              <button type="button" onClick={() => openExternalUrl('mailto:ceo@ghmate.com?subject=%5B%ED%97%A4%EC%9D%B4%EB%B3%B4%EC%B9%B4%5D%20%EB%AC%B8%EC%9D%98')}>고객지원</button>
+              <button type="button" onClick={support}>고객지원</button>
               <span style={{ color: '#B8976A' }}>|</span>
               <button type="button" onClick={() => openExternalUrl('https://heyvoca.ghmate.com/privacy-policy')}>개인정보처리방침</button>
               <span style={{ color: '#B8976A' }}>|</span>

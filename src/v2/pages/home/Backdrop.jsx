@@ -83,9 +83,8 @@ export default function Backdrop() {
   return (
     <svg
       aria-hidden
-      className="pointer-events-none fixed inset-0 h-full w-full"
-      width={size.w}
-      height={size.h}
+      className="pointer-events-none absolute left-0 top-0"
+      style={{ width: size.w, height: size.h }} // 키보드가 올라와 화면이 줄어도 무늬는 그대로(아래가 잘릴 뿐)
       viewBox={`0 0 ${size.w} ${size.h}`}
     >
       {items}

@@ -7,6 +7,7 @@ import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { createPortal } from 'react-dom'
 import { RoundBtn } from '../common/TopBar'
 import { TONES as TONE, Stamp, Shake } from './fx'
+import { KeyArea, useKey } from '../../../dom/keyarea'
 import { rectOf } from '../../../dom/measure'
 import icSpeaker from '../../assets/hv/dict/ic_speaker.webp'
 
@@ -76,18 +77,25 @@ function useHeight() {
  * 듣기 문제 — 글자를 흐리게 가려 두고, 누르면 보여 준다(채점되면 저절로 열린다).
  * 고르는 판(Tile) 안에 있어도 이 부분을 누르면 고르기가 아니라 '보기'만 한다.
  */
+const SMUDGE = [26, 16, 22]
 function Veil({ open, children, onOpen, className = '', style, labelLeft = false }) {
   const [shown, setShown] = useState(false)
   const on = open || shown
   // 여는 자리는 '눌러서 보기' 글자와 그 둘레 조금뿐 — 나머지(가린 글자 위)를 누르면 아래 카드가 눌린다(듣기·고르기)
   return (
     <span className={`relative inline-block max-w-full ${className}`} style={style}>
-      <span className="block" style={{ filter: on ? 'none' : `blur(${u(13)})`, opacity: on ? 1 : 0.3, transition: 'filter .25s, opacity .25s', userSelect: on ? 'auto' : 'none' }}>{children}</span>
+      <span className="block" style={{ opacity: on ? 1 : 0, transition: 'opacity .25s' }}>{children}</span>
+      {/* 글자는 아예 비우고 번진 얼룩만 — 고른 카드의 진한 글자색에서도 읽히지 않고, 위의 '눌러서 보기'가 또렷하다 */}
+      {!on && (
+        <span aria-hidden className={`pointer-events-none absolute inset-0 flex items-center ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ gap: u(9), paddingLeft: labelLeft ? u(8) : 0 }}>
+          {SMUDGE.map((w, i) => <span key={i} className="block" style={{ width: u(w), height: u(9), borderRadius: u(5), background: 'rgba(150,118,92,.05)', boxShadow: `0 0 ${u(11)} ${u(2)} rgba(150,118,92,.15)` }} />)}
+        </span>
+      )}
       {!on && (
         <span pe="box-none" className={`pointer-events-none absolute inset-0 flex items-center ${labelLeft ? 'justify-start' : 'justify-center'}`} style={{ paddingLeft: labelLeft ? u(6) : 0 }}>
           <span role="button" aria-label="눌러서 보기" className="hv-body pointer-events-auto whitespace-nowrap"
             onPress={() => { feel.pick(); setShown(true); onOpen?.() }}
-            style={{ padding: `${u(5)} ${u(8)}`, minHeight: u(28), fontSize: u(12), color: 'var(--c-A08672,#A08672)', fontWeight: 700 }}>
+            style={{ padding: `${u(5)} ${u(8)}`, minHeight: u(28), fontSize: u(12), color: 'var(--c-7A6253,#7A6253)', fontWeight: 700 }}>
             눌러서 보기
           </span>
         </span>
@@ -851,11 +859,13 @@ const keyFeel = (fn) => { vibe.key(); if (fn) sfx.tap() }
 // 지우기처럼 꾹 누르면 이어서 반복하는 키 — 0.45초 뒤부터 반복, 점점 빨라진다(휴대폰 기본 키보드처럼)
 function useRepeat(onPress) {
   const t = useRef(null)
+  const fire = useRef(onPress)
+  fire.current = onPress
   const stop = () => { clearTimeout(t.current); t.current = null }
   const start = () => {
     stop()
     let n = 0
-    const tick = () => { n += 1; vibe.key(); onPress(); t.current = setTimeout(tick, n < 6 ? 95 : n < 16 ? 60 : 35) }
+    const tick = () => { n += 1; vibe.key(); fire.current(); t.current = setTimeout(tick, n < 6 ? 95 : n < 16 ? 60 : 35) }
     t.current = setTimeout(tick, 450)
   }
   useEffect(() => stop, [])
@@ -867,9 +877,9 @@ function Key({ label, onPress, wide, children, h = 42, tone, fs = 19, grow, fn, 
   const rp = useRepeat(onPress)
   const bg = tone === 'dark' ? 'var(--c-E8D9C2,#E8D9C2)' : tone === 'on' ? 'var(--c-FFE1CC,#FFE1CC)' : CARD
   const up = () => { setDown(false); rp.stop() }
+  const key = useKey({ down: () => { setDown(true); keyFeel(fn); onPress(); if (repeat) rp.start() }, up, cancel: up })
   return (
-    <button type="button" aria-label={label}
-      rawTouch onPointerDown={() => { setDown(true); keyFeel(fn); onPress(); if (repeat) rp.start() }} onPointerUp={up} onPointerCancel={up}
+    <button type="button" aria-label={label} {...key}
       className="relative flex min-w-0 select-none touch-manipulation items-center justify-center font-hv"
       style={{ flex: grow ?? (wide ? 1.55 : 1), height: u(h), borderRadius: u(9), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : bg, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(fs), color: INK, WebkitTouchCallout: 'none' }}>
       {children ?? label}
@@ -924,7 +934,7 @@ export function Keypad({ onType, onBack }) {
   }
   const rows = sym ? SYMS : ROWS
   return (
-    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} ${padBot(PAD_BOTTOM)}` }}>
+    <KeyArea><div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(5)} ${padBot(PAD_BOTTOM)}` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(430), gap: u(8) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={36} fs={17} tone="dark" pop onPress={() => onType(ch)} />)}
@@ -949,7 +959,7 @@ export function Keypad({ onType, onBack }) {
           <Key label="마침표" tone="dark" onPress={() => onType('.')}>.</Key>
         </div>
       </div>
-    </div>
+    </div></KeyArea>
   )
 }
 
@@ -971,23 +981,27 @@ export const markOf = (ch) => {
 }
 
 function KanaKey({ row, onTap, onFlick }) {
-  const [down, setDown] = useState(null) // 누른 위치
+  const [down, setDown] = useState(false)
+  const at = useRef(null) // 누른 위치
   const [dir, setDir] = useState(0)
   const chs = [...row]
   const dirOf = (e) => {
-    if (!down) return 0
-    const dx = e.clientX - down.x
-    const dy = e.clientY - down.y
+    if (!at.current) return 0
+    const dx = e.clientX - at.current.x
+    const dy = e.clientY - at.current.y
     if (Math.hypot(dx, dy) < 18) return 0
     if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 1 : 3
     return dy < 0 ? 2 : 4
   }
+  const off = () => { at.current = null; setDown(false); setDir(0) }
+  const key = useKey({
+    down: (e) => { vibe.key(); at.current = { x: e.clientX, y: e.clientY }; setDown(true); setDir(0) },
+    move: (e) => setDir(dirOf(e)),
+    up: (e) => { const d = dirOf(e); off(); if (d && chs[d]) onFlick(chs[d]); else onTap() },
+    cancel: off,
+  })
   return (
-    <button type="button" aria-label={chs[0]}
-      rawTouch onPointerDown={(e) => { vibe.key(); setDown({ x: e.clientX, y: e.clientY }); setDir(0) }}
-      onPointerMove={(e) => setDir(dirOf(e))}
-      onPointerUp={(e) => { const d = dirOf(e); setDown(null); setDir(0); if (d && chs[d]) onFlick(chs[d]); else onTap() }}
-      onPointerCancel={() => { setDown(null); setDir(0) }}
+    <button type="button" aria-label={chs[0]} {...key}
       className="relative flex flex-1 select-none touch-manipulation items-center justify-center font-hv"
       style={{ height: u(48), borderRadius: u(10), background: down ? 'var(--c-F3E6D2,#F3E6D2)' : CARD, border: `${u(1.5)} solid var(--c-DCCBB2,#DCCBB2)`, boxShadow: down ? 'none' : `0 ${u(3)} 0 var(--c-DCCBB2,#DCCBB2)`, transform: down ? `translateY(${u(2)})` : 'none', fontSize: u(21), color: INK }}>
       {down && dir && chs[dir] ? <span style={{ color: 'var(--c-E07A3A,#E07A3A)' }}>{chs[dir]}</span> : chs[0]}
@@ -1041,7 +1055,7 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
 
   const side = (label, onPress, children, repeat) => <Key label={label} onPress={onPress} h={46} tone="dark" repeat={repeat}>{children}</Key>
   return (
-    <div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} ${padBot(PAD_BOTTOM)}` }}>
+    <KeyArea><div className="w-full" style={{ background: 'var(--c-F4E9D8,#F4E9D8)', borderTop: `${u(1.5)} solid ${LINE}`, padding: `${u(8)} ${u(8)} ${padBot(PAD_BOTTOM)}` }}>
       <div className="mx-auto flex flex-col" style={{ maxWidth: u(380), gap: u(7) }}>
         <div className="flex" style={{ gap: u(4) }}>
           {NUMS.split('').map((ch) => <Key key={ch} label={ch} h={34} fs={16} tone="dark" onPress={() => flick(ch)} />)}
@@ -1060,6 +1074,6 @@ export function KanaKeypad({ onType, onReplace, onBack, getLast }) {
           </div>
         ))}
       </div>
-    </div>
+    </div></KeyArea>
   )
 }

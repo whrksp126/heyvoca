@@ -120,7 +120,7 @@ export default function OcrPage({ close, learning = 'en', onPick, autoSource }) 
   }, [payload, matched, ja])
 
   const choose = (mw) => { feel.pick(); setSel(mw) }
-  const open = (mw) => { feel.tap(); onPick(mw.word); close() }
+  const open = (mw) => { feel.tap(); setSel(mw); onPick(mw.word) } // 사전 화면이 이 위에 열린다 — 돌아오면 이 목록 그대로
 
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>

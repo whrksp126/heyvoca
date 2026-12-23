@@ -183,7 +183,7 @@ export default function BookWordsPage({ source, id, close }) {
   const cover = source === 'shop' ? (d?.cover || CAT_COVER[d?.category] || 'bk_theme') : d?.cover
   const openSettings = () => ov.openSheet(({ close: c }) => <BookSettingsSheet book={{ ...d, id }} close={c} onDeleted={close} />, { title: '단어장 설정', bare: true })
   const buy = () => ov.openSheet(({ close: c }) => (
-    <BuySheet item={{ kind: 'book', id: d.id, name: d.title, price: d.price, img: coverSrc(cover) }} close={c} />
+    <BuySheet item={{ kind: 'book', id: d.id, name: d.title, price: d.price, img: coverSrc(cover), plus: d.counts?.new ?? 0, words: words.filter((w) => !w.owned).slice(0, 10).map((w) => w.word) }} close={c} />
   ), { title: '구매', bare: true })
 
   return (

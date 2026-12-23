@@ -1,7 +1,7 @@
 // 하던 화면 기억 — 앱을 나갔다 온 사이 OS 가 앱을 정리했으면 그 화면으로, 직접 닫았거나 재부팅했으면 홈에서 시작한다.
 //   구분: Android 는 savedInstanceState, iOS 는 장면 상태 복원(네이티브 HeyLaunch.restored)
 import { NativeModules } from 'react-native'
-import { peekSnap } from '../pages/learn/learnSnap'
+import { clearSnap, peekSnap } from '../pages/learn/learnSnap'
 
 const KEY = 'hv2:lastScreen'
 const OPEN = { 설정: 'settings', 프로필: 'profile', '단어 사전': 'dict', 상점: 'shop', '보카 통계': 'stats', '연속 학습': 'streak' }
@@ -16,13 +16,14 @@ export function rememberOverlay(stack) {
 }
 
 const studyPath = (s) => `/v2/study?mode=${s.mode === 'new' ? 'plant' : s.mode}`
-/** 앱을 켰을 때 처음 갈 주소와, 홈에서 '이어 하기'를 물어볼 학습 */
+/** 앱을 켰을 때 처음 갈 주소. 사용자가 직접 닫았으면 하던 학습은 버리고(푼 문제는 이미 서버에 기록됨) 홈에서 새로 시작한다 */
 export function startScreen() {
   const snap = peekSnap()
   if (NativeModules.HeyLaunch?.restored) {
     const last = localStorage.getItem(KEY) || '/v2'
-    if (!last.startsWith('/v2/study')) return { to: last, resume: null }
-    return snap ? { to: studyPath(snap), resume: null } : { to: '/v2', resume: null }
+    if (!last.startsWith('/v2/study')) return last
+    return snap ? studyPath(snap) : '/v2'
   }
-  return { to: '/v2', resume: snap ? studyPath(snap) : null }
+  clearSnap()
+  return '/v2'
 }

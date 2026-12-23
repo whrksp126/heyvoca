@@ -8,6 +8,7 @@ import { u } from '../home/scale'
 import { SheetFrame } from '../common/Sheet'
 import postMessageManager from '../../../webutils/postMessageManager'
 import { getNativeEnv, nativeUnavailableReason, describeBridgeError } from '../../../webutils/nativeBridge'
+import { feel } from '../../lib/feel'
 import gem from '../../assets/hv/profile/ic_gem.webp'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
@@ -29,6 +30,35 @@ function GemPile({ n }) {
   )
 }
 
+/** 결제 상태 그림 — 기다림: 보석 둘레를 도는 고리 / 취소: 빛 잃은 보석 + 회색 X / 실패: 보석 + 빨간 느낌표 */
+function PayState({ kind, n }) {
+  const wait = kind === 'paying' || kind === 'late'
+  const S = 104
+  const badge = kind === 'cancel' ? 'var(--c-A8927F,#A8927F)' : 'var(--c-D0584A,#D0584A)'
+  return (
+    <span className="relative flex items-center justify-center" style={{ width: u(S), height: u(S) }}>
+      <svg viewBox="0 0 104 104" aria-hidden className="absolute inset-0" style={{ width: u(S), height: u(S) }}>
+        <circle cx="52" cy="52" r="46" fill={wait ? 'var(--c-EAF3FB,#EAF3FB)' : 'var(--c-F3E6D2,#F3E6D2)'} stroke={wait ? 'var(--c-DDEBFB,#DDEBFB)' : 'var(--c-E6D8C2,#E6D8C2)'} strokeWidth="7" />
+      </svg>
+      {wait && (
+        <motion.div aria-hidden className="absolute inset-0" animate={{ rotate: [0, 360] }} transition={{ duration: 1.1, repeat: Infinity, ease: 'linear' }}>
+          <svg viewBox="0 0 104 104" style={{ width: u(S), height: u(S) }}><path d="M52 6 A46 46 0 0 1 98 52" fill="none" stroke="var(--c-3F86C4,#3F86C4)" strokeWidth="7" strokeLinecap="round" /></svg>
+        </motion.div>
+      )}
+      <motion.span key={kind} style={{ opacity: kind === 'cancel' ? 0.45 : 1, filter: kind === 'cancel' ? 'grayscale(1)' : 'none' }}
+        initial={{ y: 0, x: 0 }} animate={wait ? { y: 0, x: 0 } : { y: [0, 5, 3], x: [0, -7, 7, -5, 5, 0] }} transition={{ duration: 0.42 }}><GemPile n={n} /></motion.span>
+      {!wait && (
+        <motion.span key={`${kind}b`} aria-hidden className="absolute flex items-center justify-center rounded-full" initial={{ scale: 0 }} animate={{ scale: [0, 1.25, 1] }} transition={{ duration: 0.3, delay: 0.12 }}
+          style={{ right: u(2), bottom: u(4), width: u(34), height: u(34), background: badge, border: `${u(3)} solid var(--c-FFFBF0,#FFFBF0)` }}>
+          <svg viewBox="0 0 16 16" style={{ width: u(16), height: u(16) }}>
+            {kind === 'cancel' ? <path d="M4 4 L12 12 M12 4 L4 12" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" /> : <path d="M8 2.5 V9 M8 13 V13.2" stroke="#fff" strokeWidth="3" strokeLinecap="round" />}
+          </svg>
+        </motion.span>
+      )}
+    </span>
+  )
+}
+
 /**
  * 보석 충전 — 기존 인앱 결제 그대로(상품: /v2/shop/gems → /mainpage/products, 결제: 네이티브 iapPurchase,
  * 지급: 앱이 /purchase/verify 로 검증한 뒤 결과를 postMessage 로 돌려준다).
@@ -39,9 +69,12 @@ export default function GemSheet({ close, reason, onCharged }) {
   const platform = env.platform === 'ios' ? 'ios' : 'android'
   const { data } = useQuery(['v2', 'shop-gems', platform], () => v2Fetch('/shop/gems', 'GET', { platform }), { staleTime: 300000 })
   const products = data?.products || []
-  const [st, setSt] = useState({ phase: 'list' }) // list | paying | done | error
+  const [st, setSt] = useState({ phase: 'list' }) // list | paying | late(오래 걸림) | cancel | error | done
   const timers = useRef([])
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+
+  // 고른 상품(p)은 남겨 둔다 — '다시 결제하기'에 쓴다
+  const fail = (next) => { feel.denied(); setSt((s) => ({ p: s.p, ...next })) }
 
   useEffect(() => {
     postMessageManager.setupIAPPurchaseSuccess((d) => {
@@ -50,13 +83,13 @@ export default function GemSheet({ close, reason, onCharged }) {
       if (r?.verified) {
         setSt({ phase: 'done', added: Number(r.gem_added) || 0, total: Number(r.total_gems) || 0 })
         invalidateQuery(['v2', 'shop']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'home'])
-      } else setSt({ phase: 'error', msg: '결제 확인을 받지 못했어요. 보석이 안 들어왔으면 고객지원으로 알려 주세요.' })
+      } else fail({ phase: 'error', msg: '결제 확인을 받지 못했어요. 보석이 안 들어왔으면 고객지원으로 알려 주세요.' })
     })
     postMessageManager.setupIAPPurchaseError((d) => {
       clear()
       const m = typeof d?.data === 'string' ? d.data : d?.data?.message
       const cancelled = /cancel/i.test(String(d?.data?.error || d?.data?.code || ''))
-      setSt({ phase: 'error', msg: !cancelled && m ? m : '스토어에서 결제가 취소됐어요.' })
+      fail(cancelled ? { phase: 'cancel' } : { phase: 'error', msg: m || '스토어에서 결제를 마치지 못했어요.' })
     })
     return () => { clear(); postMessageManager.removeIAPPurchaseSuccess(); postMessageManager.removeIAPPurchaseError() }
   }, [])
@@ -69,7 +102,7 @@ export default function GemSheet({ close, reason, onCharged }) {
     let acked = false
     const off = postMessageManager.waitFor('iap_purchase_started', () => { acked = true })
     timers.current.push(setTimeout(() => { if (!acked) { off(); setSt({ phase: 'error', msg: '앱이 응답하지 않아요. 앱을 최신 버전으로 업데이트해 주세요.', p }) } }, ACK_MS))
-    timers.current.push(setTimeout(() => setSt((s) => (s.phase === 'paying' ? { phase: 'error', msg: '결제가 오래 걸리고 있어요. 완료되면 보석이 자동으로 들어와요.', p } : s)), RESULT_MS))
+    timers.current.push(setTimeout(() => setSt((s) => (s.phase === 'paying' ? { phase: 'late', p } : s)), RESULT_MS))
     window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'iapPurchase', props: { itemId: p.product_id } }))
   }
 
@@ -90,16 +123,23 @@ export default function GemSheet({ close, reason, onCharged }) {
       </SheetFrame>
     )
   }
-  if (st.phase === 'paying' || st.phase === 'error') {
-    const paying = st.phase === 'paying'
+  if (st.phase !== 'list') {
+    const V = {
+      paying: { title: '결제를 기다리고 있어요', head: '스토어 창에서 결제를 마무리해 주세요', body: '결제가 확인되면 보석이 바로 들어와요' },
+      late: { title: '결제를 확인하고 있어요', head: '확인이 조금 늦어지고 있어요', body: '이 창을 닫아도 결제가 확인되면 보석이 들어와요' },
+      cancel: { title: '결제를 취소했어요', head: '결제가 이뤄지지 않았어요', body: '보석이 필요할 때 언제든 다시 충전할 수 있어요' },
+      error: { title: '결제하지 못했어요', head: st.msg },
+    }[st.phase]
+    const stopped = st.phase === 'cancel' || st.phase === 'error'
     return (
-      <SheetFrame title={paying ? '결제 중' : '결제하지 못했어요'} close={paying ? undefined : close}
-        footer={paying ? null : <div className="flex justify-center" style={{ gap: u(10) }}>{btn('닫기', close)}{st.p && btn('다시 시도', () => pay(st.p), true)}</div>}>
-        <div className="flex flex-col items-center text-center" style={{ padding: `${u(6)} 0 ${u(4)}` }}>
-          <motion.span animate={paying ? { y: [0, -6, 0] } : {}} transition={{ repeat: Infinity, duration: 0.8 }}><GemPile n={st.p?.gems || 10} /></motion.span>
-          <p className="hv-body whitespace-pre-line break-keep" style={{ marginTop: u(12), fontSize: u(14.5), lineHeight: 1.55, color: paying ? SUB : 'var(--c-B4483A,#B4483A)' }}>
-            {paying ? '스토어 결제 창에서 진행해 주세요.\n완료되면 보석이 바로 들어와요.' : st.msg}
-          </p>
+      <SheetFrame title={V.title} close={st.phase === 'paying' ? undefined : close}
+        footer={stopped ? <div className="flex justify-center" style={{ gap: u(10) }}>{btn('닫기', close)}{st.p ? btn('다시 결제하기', () => pay(st.p), true) : btn('상품 보기', () => setSt({ phase: 'list' }), true)}</div>
+          : st.phase === 'late' ? <div className="flex justify-center">{btn('확인', close, true)}</div> : null}>
+        <div className="flex flex-col items-center text-center" style={{ padding: `${u(8)} 0 ${u(6)}` }}>
+          <PayState kind={st.phase} n={st.p?.gems || 10} />
+          {st.p && <span className="hv-body" style={{ marginTop: u(12), padding: `${u(4)} ${u(12)}`, borderRadius: u(12), background: 'var(--c-F3E6D2,#F3E6D2)', fontSize: u(13), fontWeight: 700, color: 'var(--c-7A6253,#7A6253)' }}>보석 {st.p.gems}개 · {won(st.p.price)}</span>}
+          <p className="break-keep" style={{ marginTop: u(12), fontSize: u(17.5), lineHeight: 1.4, color: INK }}>{V.head}</p>
+          {V.body && <p className="hv-body break-keep" style={{ marginTop: u(5), fontSize: u(13.5), lineHeight: 1.5, color: SUB }}>{V.body}</p>}
         </div>
       </SheetFrame>
     )

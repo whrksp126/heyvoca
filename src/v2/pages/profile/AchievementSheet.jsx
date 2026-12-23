@@ -20,10 +20,10 @@ const SUB = 'var(--c-8C7466,#8C7466)'
 const LINE = 'var(--c-E6DCC9,#E6DCC9)'
 
 /** 한 업적의 레벨표 — 이룬 단계는 체크, 다음 목표는 강조 */
-function Table({ item, rows, focus, onTop }) {
+function Table({ item, rows, first, focus, onTop }) {
   const tone = RIBBON[item.badge] || 'var(--c-B07040,#B07040)'
   return (
-    <section onLayout={focus ? (e) => onTop(e.nativeEvent.layout.y) : undefined} style={{ paddingTop: u(14), scrollMarginTop: u(4) }}>
+    <section onLayout={focus ? (e) => onTop(e.nativeEvent.layout.y) : undefined} style={{ paddingTop: first ? 0 : u(14), scrollMarginTop: u(4) }}>
       <div className="flex items-center" style={{ gap: u(10) }}>
         <img src={badgeSrc(item.badge)} alt="" draggable={false} style={{ width: u(46), filter: item.lv <= 0 ? 'grayscale(1) opacity(.5)' : 'none' }} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -68,12 +68,10 @@ export default function AchievementSheet({ items = [], focus, close }) {
   const onTop = (y) => body.current?.scrollTo({ y, animated: false })
   return (
     <SheetFrame bodyRef={body} title="업적 달성 기준" close={close} maxHeight="86dvh">
-      <p className="hv-body text-center break-keep" style={{ fontSize: u(13), color: SUB }}>단계를 이룰 때마다 보석을 받아요</p>
       {loading && <p className="hv-body text-center" style={{ marginTop: u(30), fontSize: u(14), color: SUB }}>불러오는 중…</p>}
-      {data && items.map((it) => {
-        const rows = data[it.name] || []
-        return rows.length ? <Table key={it.key} item={it} rows={rows} focus={focus === it.key} onTop={onTop} /> : null
-      })}
+      {data && items.filter((it) => data[it.name]?.length).map((it, i) => (
+        <Table key={it.key} item={it} rows={data[it.name]} first={i === 0} focus={focus === it.key} onTop={onTop} />
+      ))}
     </SheetFrame>
   )
 }

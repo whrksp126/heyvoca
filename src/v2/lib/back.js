@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
+import { PresenceCtx } from '../../dom/presence'
 
 /*
  * 뒤로가기(안드로이드 하드웨어 버튼 · iOS 가장자리 스와이프) 단계 관리.
@@ -16,7 +17,9 @@ export const OverlayDepth = createContext(0)
 const handlers = [] // { depth, fn }
 
 /** 이 화면에서 뒤로가기를 가로챈다. fn 이 false 를 돌려주면 다음 단계로 넘긴다. */
-export function useBackHandler(fn, active = true) {
+export function useBackHandler(fn, on = true) {
+  const here = useContext(PresenceCtx)?.present !== false
+  const active = on && here // 퇴장 중인 시트는 뒤로가기를 받지 않는다
   const depth = useContext(OverlayDepth)
   const ref = useRef(fn)
   ref.current = fn

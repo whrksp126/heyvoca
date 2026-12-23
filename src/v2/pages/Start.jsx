@@ -7,7 +7,6 @@ import { loadStatus, prefetchV2 } from '../api/prefetch'
 import { preloadFeelNative } from '../lib/feel/nativePreload'
 import { checkSession } from '../lib/session'
 import { startScreen } from '../lib/restore'
-import { showNotice } from './common/notice'
 
 const GRACE = 420 // 다 받은 뒤 넘어가기 전 대기
 const MIN_SHOW = 800 // 최소로 보여 주는 시간
@@ -43,9 +42,7 @@ export default function Start({ onPainted }) {
   useEffect(() => {
     if (!ready) return undefined
     const t = setTimeout(() => {
-      const { to, resume } = startScreen()
-      navigate(to, { replace: true })
-      if (resume) setTimeout(async () => { if (await showNotice({ title: '하던 학습이 있어요', body: '끝내지 않은 학습을 그 문제부터 이어서 할 수 있어요.', ok: '이어 하기', cancel: '나중에' })) navigate(resume, { state: { fromHome: true } }) }, 700)
+      navigate(startScreen(), { replace: true })
     }, Math.max(GRACE, MIN_SHOW - (Date.now() - at.current)))
     return () => clearTimeout(t)
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps

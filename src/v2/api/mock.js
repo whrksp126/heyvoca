@@ -140,6 +140,12 @@ const settings = () => ({
   app_version: '1.1.10 (34)',                     // 앱이 알려 주는 버전(웹뷰 브릿지) — 더미
 })
 
+// 고객지원 — 내 문의
+const SUPPORT = [
+  { id: 2, category: 'word', category_label: '단어·뜻·발음', topic: '발음이 안 들려요', content: 'resilience 발음이 안 나와요.', status: 'open', reply: null, created_at: inDays(-1), replied_at: null },
+  { id: 1, category: 'payment', category_label: '결제·보석', topic: '결제했는데 보석이 안 들어왔어요', content: '어제 결제했는데 보석이 그대로예요.', status: 'answered', reply: '확인해서 보석을 넣어 드렸어요.\n불편을 드려 죄송합니다.', created_at: inDays(-5), replied_at: inDays(-4) },
+]
+
 // 사전(새 API) — 단어 몇 개만
 const ex = (en, ko) => ({ en, ko })
 // senses = 품사별 뜻 묶음, examples = 예문 여러 개(화면은 앞 2개 + 전체 보기)
@@ -278,6 +284,13 @@ const V2 = {
   'POST /streak/gift': openGift,
   'GET /me': me,
   'GET /settings': settings,
+  'GET /support': () => ({ inquiries: store.inquiries || SUPPORT }),
+  'POST /support': (p) => {
+    const list = store.inquiries || SUPPORT
+    const id = list.length + 1
+    store.inquiries = [{ id, category: p?.category, category_label: '기타', topic: p?.topic || '', content: p?.content || '', status: 'open', reply: null, created_at: new Date().toISOString(), replied_at: null }, ...list]
+    return { id }
+  },
   'GET /profile': profile,
   'GET /shop': shop,
   'GET /shop/book': shopBook,
