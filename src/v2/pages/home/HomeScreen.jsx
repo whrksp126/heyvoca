@@ -77,7 +77,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const openGift = async () => {
     if (giftBusy.current) return
     giftBusy.current = true
-    try { const r = await openWeekGift(giftIdx); setOpening({ idx: giftIdx, reward: r.reward }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
+    try { const r = await openWeekGift(giftIdx); setOpening({ idx: giftIdx, reward: r.reward, total: r.reward?.kind === 'shield' ? r.shields : r.gems }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
   }
   const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
   useBackHandler(closeGift, !!opening)
@@ -170,7 +170,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
           <BigButton label="신규 단어 학습" icon={book} iconW={46} tone="mint" fontSize={23} onPress={study('plant')} />
         </div>
       </div>
-      <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} onClose={closeGift} />}</AnimatePresence>
+      <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} total={opening.total} onClose={closeGift} />}</AnimatePresence>
     </div>
   )
 }

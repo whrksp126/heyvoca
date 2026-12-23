@@ -2,13 +2,12 @@
 import { useSyncExternalStore } from 'react'
 import { AppState, NativeModules, Platform } from 'react-native'
 import { backendUrl } from '../webutils/common'
-import { document, window } from '../dom/web'
+import CookieManager from '@react-native-cookies/cookies'
 
 const Ota = NativeModules.HeyOta
-const CHECK_MS = 4000 // 확인이 이보다 늦으면 기다리지 않고 들어간다(그래도 뒤에서 마저 받아 둔다)
-const INSTALL_MS = 25000 // 받는 데 이보다 오래 걸리면 들어가고, 받은 것은 다음에 쓴다
+const CHECK_MS = 6000 // 확인이 이보다 늦으면 기다리지 않고 들어간다(그래도 뒤에서 마저 받아 둔다)
+const INSTALL_MS = 40000 // 받는 데 이보다 오래 걸리면 들어가고, 받은 것은 다음에 쓴다
 const GAP = 10 * 60 * 1000
-const AWAY = 10 * 60 * 1000
 
 let phase = Ota?.enabled ? 'check' : 'done' // check | install | done
 const subs = new Set()
@@ -49,17 +48,14 @@ async function boot() {
   const first = await Promise.race([all, seen, wait(CHECK_MS)])
   const got = first === 'found' && canReload ? await Promise.race([all, wait(INSTALL_MS)]) : first
   // 방금 새 버전으로 다시 열었는데 또 새 것이라고 하면(서버·기기 어긋남) 끝없이 돌지 않게 그냥 들어간다
-  if (got === true && canReload && !justReloaded) { Ota.reload(); return }
+  if (got === true && canReload && !justReloaded) { await reopen(); return }
   set('done')
 }
 
-/** 한참 있다가 돌아왔을 때 — 홈에 있으면(시트·학습 중이 아니면) 그 자리에서 새 버전으로 바꾼다 */
-async function refresh(away) {
-  if (Date.now() - last < GAP) return
-  const at = Date.now()
-  const got = await fetchNew()
-  const idle = window.location.pathname.replace(/\/$/, '') === '/v2' && (document.documentElement.dataset.hvOverlay || '0') === '0'
-  if (got && canReload && away > AWAY && idle && AppState.currentState === 'active' && Date.now() - at < 15000) Ota.reload()
+/** 다시 켜기 — 방금 바뀐 로그인 쿠키를 먼저 저장소에 적고(Android 는 늦게 적는다) 연다 */
+async function reopen() {
+  if (Platform.OS === 'android') { try { await CookieManager.flush() } catch { /* 그대로 진행 */ } }
+  Ota.reload()
 }
 
 export function startOta() {
@@ -67,10 +63,7 @@ export function startOta() {
   boot()
   // 화면이 뜨고 5초 버티면 이 묶음은 멀쩡한 것으로 친다
   const t = setTimeout(() => Ota.confirm(), 5000)
-  let left = 0
-  const s = AppState.addEventListener('change', (v) => {
-    if (v === 'background') left = Date.now()
-    else if (v === 'active' && left) { const away = Date.now() - left; left = 0; refresh(away) }
-  })
+  // 돌아왔을 때는 받아 두기만 한다 — 쓰는 도중에 화면을 바꾸지 않고, 다음에 켤 때 로딩 화면에서 적용한다
+  const s = AppState.addEventListener('change', (v) => { if (v === 'active' && phase === 'done' && Date.now() - last > GAP) fetchNew() })
   return () => { clearTimeout(t); s.remove() }
 }

@@ -161,6 +161,13 @@ export function useMotion({ initial, animate, exit, transition, onAnimationCompl
     }
     st.current = { m, w: makeMutable(0), h: makeMutable(0), done: noInit ? JSON.stringify(A) : null, cur: noInit ? { ...A } : {}, gone: false, S: JSON.stringify(S) }
   }
+  // 나중에 생긴 키(처음엔 scale 만 있다가 x·y 로 날아가는 것 등)도 움직이게 — 묶음을 새로 만들어야 스타일이 다시 이어진다
+  const fresh = [A, X, S].flatMap((o) => Object.keys(o)).filter((k) => !st.current.m[k])
+  if (fresh.length) {
+    const more = {}
+    for (const k of fresh) if (!more[k]) more[k] = makeMutable(S[k] ? last(S[k]) : DEF[k] ?? last(A[k] || X[k]) ?? 0)
+    st.current.m = { ...st.current.m, ...more }
+  }
   const { m, w, h } = st.current
   const sig = JSON.stringify(A)
   const present = !pres || pres.present
@@ -209,7 +216,7 @@ export function useMotion({ initial, animate, exit, transition, onAnimationCompl
     return () => clearTimeout(t)
   }, [present]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { Object.values(m).forEach((v) => cancelAnimation(v)) }, [m])
+  useEffect(() => () => { Object.values(st.current.m).forEach((v) => cancelAnimation(v)) }, [])
 
   const keys = Object.keys(m).join()
   const style = useAnimatedStyle(() => styleOf(m, w, h), [keys])

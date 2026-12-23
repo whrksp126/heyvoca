@@ -364,13 +364,12 @@ function MoreRow({ label, sub, onPress, danger }) {
   )
 }
 
-function MoreSheet({ close, onReport, onLeave, onQuiz }) {
+function MoreSheet({ close, onReport, onQuiz }) {
   return (
     <SheetFrame title="더보기" close={close}>
       <FeelToggles style={{ margin: `${u(2)} 0 ${u(14)}` }} />
       <MoreRow label="문제 유형" sub="문제 방향 · 듣기 문제 · 자동 읽기 — 지금 문제부터 바로 바뀌어요" onPress={() => { close(); onQuiz() }} />
-      <MoreRow label="이 문제 신고하기" sub="뜻이나 보기가 이상하면 알려 주세요" onPress={() => { close(); onReport() }} />
-      <MoreRow label="학습 그만하기" danger onPress={() => { close(); onLeave() }} />
+      <MoreRow danger label="이 문제 신고하기" sub="뜻이나 보기가 이상하면 알려 주세요" onPress={() => { close(); onReport() }} />
     </SheetFrame>
   )
 }
@@ -506,13 +505,15 @@ const counts = (it) => it?.kind === 'q' && (it.role === 'main' || it.role === 'r
 /** 맞힌 보기에서 진행 숫자로 날아가는 빛 — 도착하면 숫자가 오른다 */
 function FlyOrb({ from, to, onArrive }) {
   useEffect(() => { const t = setTimeout(onArrive, 520); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const mid = { x: (from.x + to.x) / 2 + (from.x < to.x ? -40 : 40), y: Math.min(from.y, to.y) + (from.y - to.y) * 0.35 }
+  // 출발 자리에 놓고 거기서부터의 거리만 움직인다
+  const dx = to.x - from.x, dy = to.y - from.y
+  const mx = dx / 2 + (dx > 0 ? -40 : 40), my = Math.min(0, dy) - dy * 0.35
   return (
-    <motion.span aria-hidden className="pointer-events-none fixed z-[60]" style={{ left: 0, top: 0, width: 0, height: 0 }}
-      initial={{ x: from.x, y: from.y }} animate={{ x: [from.x, mid.x, to.x], y: [from.y, mid.y, to.y] }} transition={{ duration: 0.52, times: [0, 0.45, 1], ease: 'easeIn' }}>
-      <motion.span className="absolute rounded-full" style={{ left: -11, top: -11, width: 22, height: 22, background: 'radial-gradient(circle, var(--c-FFFBE0,#FFFBE0) 0%, var(--c-FFE071,#FFE071) 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
+    <motion.span aria-hidden className="pointer-events-none absolute z-[60]" style={{ left: from.x - 15, top: from.y - 15, width: 30, height: 30 }}
+      initial={{ x: 0, y: 0 }} animate={{ x: [0, mx, dx], y: [0, my, dy] }} transition={{ duration: 0.52, times: [0, 0.45, 1], ease: 'easeIn' }}>
+      <motion.span className="absolute rounded-full" style={{ left: 4, top: 4, width: 22, height: 22, background: 'radial-gradient(circle, var(--c-FFFBE0,#FFFBE0) 0%, var(--c-FFE071,#FFE071) 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
         initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.35, 0.8] }} transition={{ duration: 0.52 }} />
-      <svg viewBox="0 0 20 20" className="absolute" style={{ left: -7, top: -7, width: 14, height: 14 }}>
+      <svg viewBox="0 0 20 20" className="absolute" style={{ left: 8, top: 8, width: 14, height: 14 }}>
         <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="var(--c-FFFFFF,#FFFFFF)" />
       </svg>
     </motion.span>
@@ -580,9 +581,8 @@ export default function LearnScreen() {
     if (doneIds.current.has(w.id)) return
     doneIds.current.add(w.id)
     const [t, f] = await Promise.all([rectOf(countRef.current), rectOf(el)])
-    if (!t || !f) { setDoneN((x) => x + 1); return }
     const id = `${w.id}-${Date.now()}`
-    setOrbs((o) => [...o, { id, from: { x: f.left + f.width / 2, y: f.top + f.height / 2 }, to: { x: t.left + t.width / 2, y: t.top + t.height / 2 } }])
+    setOrbs((o) => [...o, { id, from: f ? { x: f.left + f.width / 2, y: f.top + f.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.4 }, to: t ? { x: t.left + t.width / 2, y: t.top + t.height / 2 } : { x: window.innerWidth / 2, y: unitPx() * 75 } }])
   }
   const arrive = (id) => { setOrbs((o) => o.filter((x) => x.id !== id)); setDoneN((x) => x + 1); setBump((b) => b + 1); feel.orbArrive() }
 
@@ -753,7 +753,7 @@ export default function LearnScreen() {
     if (!result) { setReady(false); hintUsed.current = false }
   }
   const openQuiz = () => ov.openSheet(({ close }) => <QuizSheet close={close} onChange={changeQuiz} />, { title: '문제 유형', bare: true })
-  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onLeave={askLeave} onQuiz={openQuiz} />, { title: '더보기', bare: true })
+  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onQuiz={openQuiz} />, { title: '더보기', bare: true })
 
   // 보석이 모자라면 학습을 그대로 둔 채 충전 시트를 올리고, 충전이 끝나면 then() 으로 하던 일을 이어 한다
   const gemShort = (e) => /not_enough_gems|보석이 부족/.test(String(e?.message || e || ''))

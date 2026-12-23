@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { feel, useCountUp } from '../../lib/feel'
-import { rectOf } from '../../../dom/measure'
 import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { Confetti, TONES, unitPx } from './fx'
 import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout.webp'
-import gemIcon from '../../assets/hv/profile/ic_gem.webp'
 import flame from '../../assets/hv/streak/flame.webp'
+import RewardFly from '../common/RewardFly'
 import { WaterScene, WATER_AT } from '../streak/FarmScene'
 import { WeekRow } from '../streak/StreakSheet'
 
@@ -95,7 +94,7 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.22 }}
       style={{ background: 'rgba(38,26,16,.74)', padding: `${padTop(70)} 0 ${padBot(26)}` }}>
       <Confetti count={perfect ? 40 : 26} seed={3} />
-      {hasGem && <GemFly before={gem.before} n={gem.n} start={gemGo} onDone={() => setCanGo(true)} />}
+      {hasGem && <RewardFly before={gem.before} n={gem.n} start={gemGo} onDone={() => setCanGo(true)} />}
 
       {/* 제목 */}
       <motion.h1 className="relative z-[4]" initial={{ scale: 0.3, opacity: 0, y: 10 }} animate={{ scale: [0.3, 1.18, 0.96, 1], opacity: 1, y: 0 }} transition={{ duration: 0.38, times: [0, 0.55, 0.8, 1] }}
@@ -208,66 +207,6 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
         </AnimatePresence>
       </div>
     </motion.div>
-  )
-}
-
-/* ---------------- 1.6 보석 — 축하 화면 그대로에서: 가운데 작은 보석들 → 왼쪽 위 보석 칸이 미끄러져 나옴 → 날아 들어감 → 칸이 다시 들어감 ---------------- */
-
-const GEM_MAX = 12 // 날아가는 보석 개수 상한(받은 개수가 더 많아도 숫자는 정확히 오른다)
-
-function GemFly({ before, n, start, onDone }) {
-  const k = Math.min(n, GEM_MAX)
-  const [phase, setPhase] = useState('wait') // wait → show → box → fly → out
-  const [shown, setShown] = useState(before)
-  const [vecs, setVecs] = useState(null)
-  const gemRefs = useRef([])
-  const gemRef = useRef(null)
-  const timers = useRef([])
-  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  useEffect(() => {
-    if (!start) return
-    setPhase('show'); feel.reward()
-    later(() => setPhase('box'), 550)
-    later(async () => {
-      const [b, ...rs] = await Promise.all([rectOf(gemRef.current), ...gemRefs.current.slice(0, k).map(rectOf)])
-      if (!b) { onDone(); return }
-      setVecs(rs.map((a) => {
-        return a ? { dx: b.left + b.width / 2 - (a.left + a.width / 2), dy: b.top + b.height / 2 - (a.top + a.height / 2) } : { dx: 0, dy: 0 }
-      }))
-      setPhase('fly')
-      for (let i = 0; i < k; i++) later(() => { feel.gemFly(); setShown(before + Math.round((n * (i + 1)) / k)) }, 520 + i * 75)
-      later(() => setPhase('out'), 520 + k * 75 + 600)
-      later(onDone, 520 + k * 75 + 900)
-    }, 950)
-  }, [start]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!n) return null
-  const boxIn = phase === 'box' || phase === 'fly'
-  return (
-    <>
-      {/* 왼쪽 위 — 내 보석 칸(왼쪽에서 나왔다가 다시 들어간다) */}
-      <motion.div className="absolute z-[6] flex items-center" initial={{ x: '-140%' }} animate={{ x: boxIn ? 0 : '-140%' }} transition={{ type: 'spring', damping: 20, stiffness: 260 }}
-        style={{ left: u(16), top: `${padTop(50)}`, height: u(42), padding: `0 ${u(16)} 0 ${u(8)}`, gap: u(6), borderRadius: u(21), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-A9CBEF,#A9CBEF)`, boxShadow: `0 ${u(3)} 0 var(--c-8DB4DF,#8DB4DF)` }}>
-        <motion.img ref={gemRef} key={shown} src={gemIcon} alt="" style={{ width: u(28) }} initial={{ scale: shown === before ? 1 : 1.55 }} animate={{ scale: 1 }} transition={{ type: 'spring', damping: 9, stiffness: 420 }} />
-        <span className="font-hv" style={{ fontSize: u(21), color: 'var(--c-2F6FB0,#2F6FB0)', minWidth: u(30) }}>{shown}</span>
-      </motion.div>
-      {/* 가운데 — 받은 보석들(작게) + 개수 */}
-      <div className="pointer-events-none absolute inset-x-0 z-[5] flex flex-col items-center" style={{ top: '58%' }}>
-        <div className="flex flex-wrap justify-center" style={{ width: u(k > 6 ? 230 : 260), gap: `${u(4)} ${u(6)}` }}>
-          {Array.from({ length: k }, (_, i) => (
-            <motion.img key={i} ref={(el) => { gemRefs.current[i] = el }} src={gemIcon} alt="" draggable={false} className="select-none"
-              style={{ width: u(32), filter: `drop-shadow(0 0 ${u(5)} rgba(200,230,255,.9))` }}
-              initial={{ scale: 0, opacity: 0 }}
-              animate={phase === 'wait' ? { scale: 0, opacity: 0 }
-                : phase === 'fly' || phase === 'out' ? { x: vecs?.[i]?.dx ?? 0, y: vecs?.[i]?.dy ?? 0, scale: [1, 1.15, 0.6], opacity: [1, 1, 0] }
-                  : { scale: [0, 1.3, 1], opacity: 1, y: [8, -4, 0] }}
-              transition={phase === 'fly' || phase === 'out' ? { duration: 0.55, delay: i * 0.075, ease: [0.5, 0, 0.75, 0.6], opacity: { duration: 0.55, delay: i * 0.075, times: [0, 0.85, 1] } } : { duration: 0.32, delay: i * 0.04 }} />
-          ))}
-        </div>
-        <motion.span className="font-hv" initial={{ opacity: 0, scale: 0.5 }} animate={phase === 'show' || phase === 'box' ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-          style={{ marginTop: u(6), fontSize: u(22), ...outlined('var(--c-3E86D0,#3E86D0)', 5) }}>보석 +{n}</motion.span>
-      </div>
-    </>
   )
 }
 

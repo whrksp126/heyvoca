@@ -51,7 +51,7 @@ function openGift(p) {
   const r = i === 6 ? [{ kind: 'gem', amount: 5 }, { kind: 'shield', amount: 1 }, { kind: 'gem', amount: 10 }][Math.floor(Math.random() * 3)] : { kind: 'gem', amount: 1 + Math.floor(Math.random() * 3) }
   giftOpened[i] = r
   if (r.kind === 'shield') store.owned.shield += 1
-  return { reward: r, shields: store.owned.shield }
+  return { reward: r, gems: 180 + (r.kind === 'gem' ? r.amount : 0), shields: store.owned.shield }
 }
 
 function home(s) {

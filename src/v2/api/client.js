@@ -1,6 +1,6 @@
 // v2 API 클라이언트 — 기존 utils/common 의 fetchDataAsync(쿠키 access token + 401 시 refresh 재시도)를 그대로 쓴다.
 // 응답 규약: { ok: true, data } / { ok: false, error: { code, message } }
-import { backendUrl, fetchDataAsync } from '../../webutils/common'
+import { backendUrl, fetchDataAsync, refreshOffline } from '../../webutils/common'
 import { MOCK_ON, mockV1, mockV2 } from './mock'
 
 /** 로그인이 풀렸으면 기존 로그인 화면으로(로그인 뒤 /v2 로 돌아오도록 플래그를 켠다). 한 번만. */
@@ -11,6 +11,13 @@ function goLogin() {
   setTimeout(() => { leaving = false }, 3000) // 앱은 화면만 바뀌므로 다시 로그인한 뒤에도 동작하게 푼다
   try { localStorage.setItem('hv2', '1') } catch { /* noop */ }
   window.location.replace('/login')
+}
+
+/** 토큰을 새로 받지 못했다 — 통신이 끊긴 것이면 오류만 알리고, 서버가 거절했을 때만(만료·탈퇴·로그아웃) 로그인 화면으로 */
+function lost() {
+  if (refreshOffline) throw new ApiError('network', '인터넷 연결을 확인해 주세요', 0)
+  goLogin()
+  throw new ApiError('unauthorized', '로그인이 필요해요', 401)
 }
 
 export class ApiError extends Error {
@@ -37,8 +44,7 @@ export async function v2Fetch(path, method = 'GET', params = {}) {
   }
   // refresh 까지 실패하면 fetchDataAsync 가 null 을 돌려준다 → 로그인 필요
   if (res === null || res === undefined) {
-    goLogin()
-    throw new ApiError('unauthorized', '로그인이 필요해요', 401)
+    lost()
   }
   // 2xx 가 아니면 Response 객체가 그대로 온다
   if (typeof Response !== 'undefined' && res instanceof Response) {
@@ -57,7 +63,7 @@ export async function v2Fetch(path, method = 'GET', params = {}) {
 /** 기존(v1) API 호출 — POST/PUT 도. 응답 규약 { code: 200, data }. */
 export async function v1Call(path, method = 'POST', body = {}) {
   const res = await fetchDataAsync(`${backendUrl}${path}`, method, body)
-  if (res === null || res === undefined) { goLogin(); throw new ApiError('unauthorized', '로그인이 필요해요', 401) }
+  if (res === null || res === undefined) lost()
   if (typeof Response !== 'undefined' && res instanceof Response) throw new ApiError(`http_${res.status}`, '요청 실패', res.status)
   return res
 }

@@ -29,7 +29,7 @@ export function refreshAccessToken() {
     refreshing = (async () => {
       try {
         const r = await fetch(`${backendUrl}/auth/refresh`, { method: 'POST', credentials: 'include', headers: getAppRequestHeaders() })
-        refreshOffline = r.status >= 500
+        refreshOffline = !r.ok && r.status !== 401 && r.status !== 403 // 서버 오류·요청 과다(429)는 로그아웃이 아니다
         if (!r.ok) return false
         const d = await r.json()
         setCookie('userAccessToken', d.access_token)
