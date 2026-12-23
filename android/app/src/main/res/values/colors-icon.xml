@@ -1,3 +1,4 @@
 <resources>
-<color name ='iconBackground'>#FFFFFF</color> 
+<color name ='iconBackground'>#FFF4E6</color>
+<color name ='notificationColor'>#F27BA0</color>
 </resources>
