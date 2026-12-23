@@ -11,5 +11,5 @@ export function BlurShadow({ s, rad, fill }) {
     const p = Math.ceil(s.blur * 1.5)
     return <Native pointerEvents="none" color={s.color} blur={s.blur} pad={p} radius={Math.min(rad.borderRadius ?? rad.borderTopLeftRadius ?? 0, 9999)} style={{ ...box, left: box.left - p, right: box.right - p, top: box.top - p, bottom: box.bottom - p }} />
   }
-  return <View pointerEvents="none" style={[box, rad, { backgroundColor: fill || '#fff', shadowColor: s.color, shadowOpacity: 1, shadowRadius: s.blur / 2, shadowOffset: { width: 0, height: 0 } }]} />
+  return <View pointerEvents="none" style={[box, rad, { backgroundColor: fill || s.color, shadowColor: s.color, shadowOpacity: 1, shadowRadius: s.blur / 2, shadowOffset: { width: 0, height: 0 } }]} />
 }

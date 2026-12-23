@@ -21,7 +21,9 @@ import BuySheet from '../shop/BuySheet'
 import RewardFly from '../common/RewardFly'
 
 const ORANGE = 'var(--c-F5832F,#F5832F)'
-const DOW = ['월', '화', '수', '목', '금', '토', '일']
+const DOW = ['일', '월', '화', '수', '목', '금', '토']
+/** 칸의 요일 — 주기는 사람마다 다른 날 시작하므로 날짜에서 읽는다 */
+const dow = (day) => { const [y, m, d] = String(day?.date || '').split('-').map(Number); return d ? DOW[new Date(y, m - 1, d).getDay()] : '' }
 
 const Img = ({ src, w, style, className = '' }) => (
   <img src={src} alt="" draggable={false} className={`pointer-events-none select-none object-contain ${className}`} style={{ width: u(w), ...style }} />
@@ -57,7 +59,7 @@ function ShieldChip({ count, onPlus }) {
 }
 
 /** 하루 칸 — 학습(불꽃 체크) / 보호(방패) / 오늘(요일 글자 주황 동그라미) / 빈 날·앞날(흐린 불꽃)
- *  선물 날(수·금·일): 앞날·오늘=선물 상자 / 학습했으면 빛나며 통통(누르면 열림) / 열었으면 불꽃 + 받은 것 / 놓쳤으면 흐린 상자 */
+ *  선물 날(3·5·7일째): 앞날·오늘=선물 상자 / 학습했으면 빛나며 통통(누르면 열림) / 열었으면 불꽃 + 받은 것 / 놓쳤으면 흐린 상자 */
 function DayCell({ label, day, idx, onOpen }) {
   const { state, today, gift } = day
   const done = state === 'studied' || state === 'protected'
@@ -139,7 +141,7 @@ export function GiftOpen({ idx, reward, total, onClose }) {
         {open && !take && (
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={{ delay: 0.25 }}>
             <p className="font-hv" style={{ fontSize: u(25), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{isShield ? `보호권 ${reward.amount}개!` : `보석 ${reward.amount}개!`}</p>
-            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '한 주를 잘 마무리했어요!' : '오늘도 학습한 선물이에요'}</p>
+            <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '7일을 모두 채웠어요!' : `${idx + 1}일째 연속 학습 선물이에요`}</p>
             <div style={{ marginTop: u(22) }}>
               <Slab label="받기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={20} onPress={onTake} style={{ width: u(180), height: u(52) }}>
                 <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C85F43,#C85F43)', 5) }}>받기</span>
@@ -152,26 +154,42 @@ export function GiftOpen({ idx, reward, total, onClose }) {
   )
 }
 
-/** 이번 주 7칸 — 연속 학습 화면과 학습 결과(물 주기)에서 같은 모양으로 쓴다. onOpen 이 없으면 보기만 한다. */
+/** 이번 7일 칸(시작한 날부터) — 연속 학습 화면과 학습 결과(물 주기)에서 같은 모양으로 쓴다. onOpen 이 없으면 보기만 한다. */
 export function WeekRow({ days, onOpen, popToday = false }) {
   return (
     <div className="flex">
       {days.map((d, i) => (
         <motion.div key={i} initial={popToday && d.today ? { scale: 0.3, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 1.45, type: 'spring', damping: 9, stiffness: 300 }}>
-          <DayCell idx={i} label={DOW[i]} day={d} onOpen={onOpen} />
+          <DayCell idx={i} label={dow(d)} day={d} onOpen={onOpen} />
         </motion.div>
       ))}
     </div>
   )
 }
 
-/** 이번 주 안내 한 줄 — 상태에 따라 */
-function weekLine(farm, studiedToday) {
+export const todayDone = (farm) => farm?.days?.[farm?.today_idx]?.state === 'studied'
+
+/** 농장 아래 안내 한 줄 — 연속 학습 화면과 학습 결과가 같이 쓴다 */
+export function farmLine(farm) {
   const stage = farm?.stage ?? 0
-  if (stage >= 7) return '이번 주 당근을 다 키웠어요!'
-  if (!studiedToday) return stage ? '오늘 학습하면 당근이 한 뼘 더 자라요' : '오늘 학습하고 이번 주 씨앗을 심어요'
-  return `이번 주 ${stage}일 학습 · 당근이 자라고 있어요`
+  if (!todayDone(farm)) return stage ? '오늘 5단어를 맞히면 당근이 더 자라요' : '오늘 5단어를 맞히고 씨앗을 심어요'
+  if (stage >= 7) return '7일을 채워 당근을 수확했어요!'
+  return stage === 1 ? '씨앗을 심었어요! 7일이면 수확해요' : `${stage}일째 자라는 중 · ${7 - stage}일 뒤 수확해요`
+}
+
+/** 농장 아래 'N일 연속' + 안내 한 줄 */
+export function StreakCount({ days, farm, popKey }) {
+  return (
+    <>
+      <div className="flex items-end" style={{ gap: u(3) }}>
+        <motion.span key={popKey ?? 'n'} initial={popKey ? { scale: 1.6, y: u(-6) } : false} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 8, stiffness: 320 }}
+          style={{ display: 'inline-block', fontSize: u(52), lineHeight: 0.9, color: ORANGE }}>{days}</motion.span>
+        <span style={{ fontSize: u(22), lineHeight: 1.1, color: INK }}>일 연속</span>
+      </div>
+      <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>{farmLine(farm)}</span>
+    </>
+  )
 }
 
 export default function StreakSheet({ streak: initial, close }) {
@@ -185,7 +203,7 @@ export default function StreakSheet({ streak: initial, close }) {
   const streak = useHome().data?.streak || initial
   const [peek, setPeek] = useState(false) // 눈 버튼: 글자를 숨기고 농장만 보기
   const farm = streak?.farm
-  const days = farm?.days || DOW.map((_, i) => ({ state: 'future', today: false, gift: null, i }))
+  const days = farm?.days || Array.from({ length: 7 }, () => ({ state: 'future', today: false, gift: null }))
   const [opening, setOpening] = useState(null) // { idx, reward }
   const openGift = async (idx) => {
     try {
@@ -230,7 +248,7 @@ export default function StreakSheet({ streak: initial, close }) {
 
         <div className="flex-1" style={{ minHeight: u(30) }} />
 
-        {/* 이번 주 농장 — 학습한 날마다 당근이 한 단계 자란다(빠진 날은 자라지 않을 뿐 시들지 않음) */}
+        {/* 농장 — 하루에 한 단계씩 7일 자라고, 하루라도 비면 다음 학습 날부터 새로 심는다 */}
         <motion.div className="relative" style={{ width: u(390) }}
           initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>
           <FarmScene farm={farm} />
@@ -239,13 +257,7 @@ export default function StreakSheet({ streak: initial, close }) {
         {/* 연속 일수 */}
         <div className="relative w-full" style={{ marginTop: u(4), maxWidth: u(390) }}>
           <motion.div className="flex flex-col items-center" {...fade}>
-            <div className="flex items-end" style={{ gap: u(3) }}>
-              <span style={{ fontSize: u(52), lineHeight: 0.9, color: ORANGE }}>{streak?.days ?? 0}</span>
-              <span style={{ fontSize: u(22), lineHeight: 1.1, color: INK }}>일 연속</span>
-            </div>
-            <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>
-              {weekLine(farm, streak?.studied_today)}
-            </span>
+            <StreakCount days={streak?.days ?? 0} farm={farm} />
           </motion.div>
           <div className="absolute" style={{ right: u(23), top: u(4) }}>
             <RoundBtn label={peek ? '다시 보기' : '농장만 보기'} size={33} onPress={() => setPeek((v) => !v)}><IcEye off={peek} /></RoundBtn>
@@ -259,10 +271,10 @@ export default function StreakSheet({ streak: initial, close }) {
             최고 기록 {streak?.best ?? 0}일
           </div>
 
-          {/* 이번 주 */}
+          {/* 이번 7일 */}
           <div style={{ marginTop: u(22) }}><WeekRow days={days} onOpen={openGift} /></div>
           <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: 'var(--c-A2826B,#A2826B)' }}>
-            수 · 금 · 일에 학습하면 선물 상자를 열 수 있어요
+            3 · 5 · 7일째를 채우면 선물 상자를 열 수 있어요
           </p>
 
           {/* 계속하기 */}

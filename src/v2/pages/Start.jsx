@@ -52,6 +52,7 @@ export default function Start({ onPainted }) {
   const left = loadStatus()
   let message = '화면 준비 중'
   if (ota === 'install') message = '새 버전으로 업데이트하는 중'
+  else if (ota === 'net' && st !== 'offline') message = '새 버전을 확인하려고 인터넷 연결을 기다리는 중'
   else if (st === 'check') message = '로그인 상태 확인 중'
   else if (st === 'offline') message = '인터넷 연결을 기다리는 중'
   else if (ota === 'check' && (st === 'out' || data)) message = '새 버전 확인 중'

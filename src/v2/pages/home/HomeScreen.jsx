@@ -10,7 +10,7 @@ import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings, invalidateQuery } from '../../api'
 import { openWeekGift } from '../../api/home'
 import { useBackHandler } from '../../lib/back'
-import StreakSheet, { GiftOpen, giftImg } from '../streak/StreakSheet'
+import StreakSheet, { GiftOpen, giftImg, todayDone } from '../streak/StreakSheet'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
@@ -70,14 +70,16 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
     const t = setTimeout(() => { feel.shield(); playShieldFx('streak', '보호권이 불꽃을 지켰어요!') }, 700)
     return () => clearTimeout(t)
   }, [home?.streak?.farm?.days]) // eslint-disable-line react-hooks/exhaustive-deps
-  // 받을 선물 — 선물 날(수·금·일)에 학습을 마치면 로고 오른쪽에 상자가 나타난다. 누르면 그 자리에서 연다
-  const giftIdx = (h.streak?.farm?.days || []).findIndex((d) => d.gift?.state === 'ready')
+  // 받을 선물 — 3·5·7일째에 학습을 마치면 로고 오른쪽에 상자가 나타난다. 누르면 그 자리에서 연다
+  // 앞 7일에서 못 연 선물(late_gift)이 있으면 그것부터
+  const lateGift = h.streak?.farm?.late_gift || null
+  const giftIdx = lateGift ? lateGift.idx : (h.streak?.farm?.days || []).findIndex((d) => d.gift?.state === 'ready')
   const [opening, setOpening] = useState(null) // { idx, reward }
   const giftBusy = useRef(false)
   const openGift = async () => {
     if (giftBusy.current) return
     giftBusy.current = true
-    try { const r = await openWeekGift(giftIdx); setOpening({ idx: giftIdx, reward: r.reward, total: r.reward?.kind === 'shield' ? r.shields : r.gems }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
+    try { const r = await openWeekGift(lateGift ? lateGift.date : giftIdx); setOpening({ idx: giftIdx, reward: r.reward, total: r.reward?.kind === 'shield' ? r.shields : r.gems }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
   }
   const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
   useBackHandler(closeGift, !!opening)
@@ -134,7 +136,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         <div className="flex" style={{ marginTop: u(44), gap: u(11) }}>
           <motion.div {...pop(0)}><DailyCard today={h.today} onPress={reviewReady ? study('review') : study('plant')} /></motion.div>
           <div className="flex flex-col" style={{ gap: u(9) }}>
-            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} lit={!!h.streak?.studied_today} onPress={openStreak} /></motion.div>
+            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} lit={h.streak?.farm ? todayDone(h.streak.farm) : !!h.streak?.studied_today} onPress={openStreak} /></motion.div>
             <motion.div {...pop(2)}><StatsCard weak={h.stats?.weak_count ?? 0} onPress={openStats} /></motion.div>
           </div>
         </div>

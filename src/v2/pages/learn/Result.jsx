@@ -9,8 +9,8 @@ import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout.webp'
 import flame from '../../assets/hv/streak/flame.webp'
 import RewardFly from '../common/RewardFly'
-import { WaterScene, WATER_AT } from '../streak/FarmScene'
-import { WeekRow } from '../streak/StreakSheet'
+import FarmScene, { WATER_AT } from '../streak/FarmScene'
+import { StreakCount, WeekRow } from '../streak/StreakSheet'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 const PASTEL = ['var(--c-FFB5A7,#FFB5A7)', 'var(--c-FFE29A,#FFE29A)', 'var(--c-B5E2D0,#B5E2D0)', 'var(--c-A8D8F0,#A8D8F0)', 'var(--c-CDB4DB,#CDB4DB)', 'var(--c-FFC8DD,#FFC8DD)', 'var(--c-BDE0A8,#BDE0A8)', 'var(--c-FFD0A0,#FFD0A0)']
@@ -152,17 +152,16 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
   // 연속 일수 — 어제까지의 숫자에서 시작해 물 주기와 함께 +1 로 바뀐다
   const [shown, setShown] = useState(prevDays ?? Math.max(0, days - 1))
   const week = days > 0 && days % 7 === 0
-  const grown = (after?.stage ?? 0) > (before?.stage ?? 0)
+  const reaped = (after?.stage ?? 0) >= 7 // 7일째 — 다 자란 당근을 뽑아 상자에 담는다
   useEffect(() => {
-    // WaterScene 의 장면(WATER_AT)에 맞춘다 — 물이 나올 때 물소리, 자랄 때 숫자가 오른다
+    // FarmScene 의 장면(WATER_AT)에 맞춘다 — 물이 나올 때 물소리, 자랄 때 숫자가 오른다
     const t0 = setTimeout(() => feel.water(), WATER_AT.pour)
-    const t1 = setTimeout(() => { if (grown) feel.reward(); else feel.water() }, WATER_AT.grow)
-    const t2 = setTimeout(() => setCanGo(true), WATER_AT.out + 250)
+    const t1 = setTimeout(() => { feel.reward() }, WATER_AT.grow)
+    const t2 = setTimeout(() => setCanGo(true), (reaped ? WATER_AT.land : WATER_AT.out) + 250)
     const t3 = setTimeout(() => { setShown(days); feel.orbArrive() }, WATER_AT.grow)
-    return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
-  }, [grown, days])
-  const stage = after?.stage ?? 0
-  const line = stage >= 7 ? '이번 주 당근을 다 키웠어요!' : stage === 1 ? '이번 주 씨앗을 심었어요!' : '당근이 한 뼘 더 자랐어요!'
+    const t4 = reaped ? setTimeout(() => feel.place(6), WATER_AT.land - 60) : null
+    return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4) }
+  }, [reaped, days])
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.18 } }}
@@ -172,12 +171,6 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
         style={{ fontSize: u(30), ...outlined('var(--c-E8742E,#E8742E)', 7) }}>
         오늘의 연속 학습 성공!
       </motion.p>
-      <motion.div className="relative flex items-end" style={{ marginTop: u(10), gap: u(4) }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <img src={flame} alt="" style={{ width: u(30) }} />
-        <motion.span key={shown} initial={shown === days ? { scale: 1.9, y: -6 } : false} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', damping: 8, stiffness: 320 }}
-          style={{ display: 'inline-block', fontSize: u(40), lineHeight: 0.9, color: 'var(--c-F5832F,#F5832F)' }}>{shown}</motion.span>
-        <span style={{ fontSize: u(19), color: INK }}>일 연속</span>
-      </motion.div>
       {week && (
         <motion.div className="relative" initial={{ scale: 0, rotate: -8 }} animate={{ scale: [0, 1.15, 1], rotate: [-8, 3, -2] }} transition={{ delay: 1.0, duration: 0.4 }}
           style={{ marginTop: u(8), padding: `${u(5)} ${u(14)}`, borderRadius: u(999), background: 'var(--c-FFE7A8,#FFE7A8)', border: `${u(2)} solid var(--c-E0A73E,#E0A73E)`, fontSize: u(16), color: 'var(--c-9A5B12,#9A5B12)' }}>
@@ -185,15 +178,17 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
         </motion.div>
       )}
 
-      <div className="relative flex w-full flex-1 items-center justify-center">
-        <WaterScene from={before?.stage ?? 0} stage={after?.stage ?? 0} />
+      {/* 여기부터는 연속 학습 화면과 같은 장면·순서·크기 — 같은 농장, 'N일 연속', 안내, 7일 칸 */}
+      <div className="flex-1" style={{ minHeight: u(56) }} />
+      <div className="relative" style={{ width: u(390) }}><FarmScene farm={after} before={before} /></div>
+      <div className="relative flex flex-col items-center" style={{ marginTop: u(4) }}>
+        <StreakCount days={shown} farm={shown === days ? after : before} popKey={shown === days ? 'up' : undefined} />
       </div>
-
-      <motion.p className="relative" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} style={{ fontSize: u(21), color: INK }}>{line}</motion.p>
-      {/* 이번 주 — 연속 학습 화면과 같은 칸이지만 불꽃만(선물은 홈·연속 학습 화면에서), 오늘 칸이 톡 나타난다 */}
-      <div className="relative" style={{ marginTop: u(14) }}>
+      {/* 칸은 불꽃만(선물은 홈·연속 학습 화면에서), 오늘 칸이 톡 나타난다 */}
+      <div className="relative" style={{ marginTop: u(22) }}>
         {after?.days?.length ? <WeekRow days={after.days.map((d) => ({ ...d, gift: null }))} popToday /> : null}
       </div>
+      <div style={{ flex: 0.55, minHeight: u(10) }} />
 
       <div className="relative flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>
         <AnimatePresence>

@@ -1,4 +1,5 @@
 import { saveSnap, clearSnap, peekSnap } from './learnSnap'
+import orb from '../../assets/hv/streak/orb.png'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -502,6 +503,16 @@ const SLIDE_TOP = 24 // 머리글과 문제 사이
 /** 이 문제를 맞히면 진행 숫자(n)가 오르는지 — 단어마다 한 번. 신규 학습은 '알고 있음' 또는 익히기 마지막 문제·복습에서 */
 const counts = (it) => it?.kind === 'q' && (it.role === 'main' || it.role === 'retry' || it.role === 'pretest' || (it.role === 'learn' && it.last))
 
+const setToday = (farm, state) => farm.days.map((d, i) => (i === farm.today_idx ? { ...d, state } : d))
+/** 오늘 학습을 마친 뒤의 농장(서버 값을 못 받았을 때만 쓰는 계산) */
+const grewFarm = (f) => {
+  if (!f || f.days[f.today_idx]?.state === 'studied') return f || null
+  const stage = Math.min(7, f.stage + 1)
+  return { ...f, stage, days: setToday(f, 'studied'), harvest_total: (f.harvest_total ?? 0) + (stage >= 7 ? 1 : 0) }
+}
+/** 오늘 학습하기 바로 전의 농장 */
+const beforeFarm = (f) => ({ ...f, stage: Math.max(0, f.stage - 1), days: setToday(f, 'today'), harvest_total: (f.harvest_total ?? 0) - (f.stage >= 7 ? 1 : 0) })
+
 /** 맞힌 보기에서 진행 숫자로 날아가는 빛 — 도착하면 숫자가 오른다 */
 function FlyOrb({ from, to, onArrive }) {
   useEffect(() => { const t = setTimeout(onArrive, 520); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -511,11 +522,9 @@ function FlyOrb({ from, to, onArrive }) {
   return (
     <motion.span aria-hidden className="pointer-events-none absolute z-[60]" style={{ left: from.x - 15, top: from.y - 15, width: 30, height: 30 }}
       initial={{ x: 0, y: 0 }} animate={{ x: [0, mx, dx], y: [0, my, dy] }} transition={{ duration: 0.52, times: [0, 0.45, 1], ease: 'easeIn' }}>
-      <motion.span className="absolute rounded-full" style={{ left: 4, top: 4, width: 22, height: 22, background: 'radial-gradient(circle, var(--c-FFFBE0,#FFFBE0) 0%, var(--c-FFE071,#FFE071) 45%, rgba(255,200,60,0) 72%)', boxShadow: '0 0 14px 6px rgba(255,214,80,.55)' }}
+      {/* 빛 번짐·별까지 그림 한 장 — 그림자를 겹쳐 그리면 iOS 와 Android 가 다르게 보인다 */}
+      <motion.img src={orb} alt="" draggable={false} className="pointer-events-none absolute select-none" style={{ left: -17, top: -17, width: 64, height: 64 }}
         initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.35, 0.8] }} transition={{ duration: 0.52 }} />
-      <svg viewBox="0 0 20 20" className="absolute" style={{ left: 8, top: 8, width: 14, height: 14 }}>
-        <path d="M10 0 C11 7 13 9 20 10 C13 11 11 13 10 20 C9 13 7 11 0 10 C7 9 9 7 10 0 Z" fill="var(--c-FFFFFF,#FFFFFF)" />
-      </svg>
     </motion.span>
   )
 }
@@ -723,15 +732,14 @@ export default function LearnScreen() {
     const b = homeBefore.current
     const qualified = MOCK_ON || r?.streak?.qualified_now || (r?.streak == null && b && !b.studied_today)
     if (qualified) {
+      // 연속 학습 화면과 똑같은 서버 값으로 그린다. 물 주기 전 모습은 거기서 오늘 하루만 뺀 것
       let after = null
-      try { after = MOCK_ON ? null : (await getHome())?.streak } catch { /* 아래 추정값 */ }
-      const bf = b?.farm || (after?.farm ? { ...after.farm, stage: Math.max(0, after.farm.stage - 1), days: after.farm.days.map((d, i) => (i === after.farm.today_idx ? { ...d, state: 'today' } : d)) } : null)
-      if (bf) {
-        const ti = bf.today_idx
-        const est = { ...bf, stage: Math.min(7, bf.stage + 1), days: bf.days.map((d, i) => (i === ti ? { ...d, state: 'studied' } : d)) }
-        const af = after?.farm && after.farm.stage > bf.stage ? after.farm : est
-        const days = r?.streak?.days ?? after?.days ?? ((b?.days ?? 0) + 1)
-        setFarm({ before: bf, after: af, days, prevDays: b?.days ?? Math.max(0, days - 1) })
+      for (let i = 0; i < 2 && !after && !MOCK_ON; i++) { try { after = (await getHome())?.streak } catch { /* 한 번 더 */ } }
+      const af = after?.farm?.days?.[after.farm.today_idx]?.state === 'studied' ? after.farm : grewFarm(b?.farm)
+      if (af) {
+        const bf = beforeFarm(af)
+        const days = after?.days ?? r?.streak?.days ?? ((b?.days ?? 0) + 1)
+        setFarm({ before: bf, after: af, days, prevDays: Math.max(0, days - 1) })
       }
     }
     invalidateQuery(['v2', 'home'])

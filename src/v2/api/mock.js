@@ -26,25 +26,26 @@ function scenario() {
   }
 }
 
+const MOCK_FARM_DAY = 6
 const inDays = (d, h = 0) => new Date(Date.now() + (d * 24 + h) * 3600e3).toISOString()
 
-// 연속 학습 — 이번 주(월~일) 농작물. 수요일이 오늘인 예시: 월·화 학습, 수는 아직
+// 연속 학습 — 시작한 날부터 7일. MOCK_FARM_DAY = 어제까지 채운 날 수(6이면 오늘이 수확하는 7일째)
 const giftOpened = {}
 function farmWeek(studiedToday) {
-  const ti = (new Date().getDay() + 6) % 7
-  const mon = new Date(Date.now() - ti * 864e5)
+  const ti = MOCK_FARM_DAY
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(mon.getTime() + i * 864e5).toISOString().slice(0, 10)
-    const state = i < ti ? (i === 1 && ti > 2 ? 'missed' : 'studied') : i === ti ? (studiedToday ? 'studied' : 'today') : 'future'
+    const t = new Date(Date.now() + (i - ti) * 864e5)
+    const date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+    const state = i < ti ? (i === 1 ? 'protected' : 'studied') : i === ti ? (studiedToday ? 'studied' : 'today') : 'future'
     let gift = null
     if ([2, 4, 6].includes(i)) {
-      gift = giftOpened[i] ? { state: 'opened', reward: giftOpened[i] } : state === 'studied' ? { state: 'ready' } : state === 'missed' ? { state: 'missed' } : { state: 'waiting' }
+      gift = giftOpened[i] ? { state: 'opened', reward: giftOpened[i] } : { state: i < ti || (i === ti && studiedToday) ? 'ready' : 'waiting' }
       gift.big = i === 6
     }
-    return { date: d, state, today: i === ti, gift }
+    return { date, state, today: i === ti, gift }
   })
-  return { week_start: days[0].date, today_idx: ti, stage: days.filter((x) => x.state === 'studied' || x.state === 'protected').length, days,
-    harvest: [{ week: '2026-12-07', days: 7, kind: 'gold' }, { week: '2026-11-30', days: 5, kind: 'carrot' }, { week: '2026-11-23', days: 3, kind: 'carrot' }], gold: 1 }
+  const stage = ti + (studiedToday ? 1 : 0)
+  return { week_start: days[0].date, today_idx: ti, stage, days, late_gift: null, harvest: [], harvest_total: 3 + (stage >= 7 ? 1 : 0), gold: 0 }
 }
 function openGift(p) {
   const i = +p?.day
