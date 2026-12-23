@@ -12,7 +12,11 @@ import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
-import { SheetFrame, CountChip } from '../common/Sheet'
+import { SheetFrame, CountChip, Choice } from '../common/Sheet'
+import { REPORT_REASONS, reportWords, buildReportBody } from './reportBody'
+import { v1Call } from '../../api/client'
+import { APP_VERSION } from '../../../utils/appMeta'
+import { Platform } from 'react-native'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import gemIc from '../../assets/hv/profile/ic_gem.webp'
 import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
@@ -370,7 +374,61 @@ function MoreSheet({ close, onReport, onQuiz }) {
     <SheetFrame title="더보기" close={close}>
       <FeelToggles style={{ margin: `${u(2)} 0 ${u(14)}` }} />
       <MoreRow label="문제 유형" sub="문제 방향 · 듣기 문제 · 자동 읽기 — 지금 문제부터 바로 바뀌어요" onPress={() => { close(); onQuiz() }} />
-      <MoreRow danger label="이 문제 신고하기" sub="뜻이나 보기가 이상하면 알려 주세요" onPress={() => { close(); onReport() }} />
+      {onReport && <MoreRow danger label="이 문제 신고하기" sub="뜻이나 보기가 이상하면 알려 주세요" onPress={() => { close(); onReport() }} />}
+    </SheetFrame>
+  )
+}
+
+/** 문제 신고 — 단어(카드 맞추기만)와 사유를 고르고 보낸다. 실패하면 시트를 둔 채 다시 보낼 수 있다 */
+function ReportSheet({ close, words, send, toast }) {
+  const [word, setWord] = useState(words.length === 1 ? words[0] : null)
+  const [reason, setReason] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const sending = useRef(false)
+  const on = !!word && !!reason
+  const submit = async () => {
+    if (!on) { feel.denied(); toast(word ? '신고 이유를 골라 주세요' : '신고할 단어를 골라 주세요'); return }
+    if (sending.current) return
+    sending.current = true
+    setBusy(true)
+    try {
+      await send(word, reason)
+      close()
+      toast('신고를 보냈어요. 고마워요!')
+    } catch (e) {
+      sending.current = false
+      setBusy(false)
+      feel.denied()
+      toast(e?.status === 429 ? '오늘은 더 이상 신고할 수 없어요' : '신고를 보내지 못했어요. 잠시 뒤 다시 해 주세요')
+    }
+  }
+  const chip = (key, label, selected, onPress) => (
+    <Choice key={key} selected={selected} onPress={onPress} style={{ width: '47%', minHeight: u(46), padding: `${u(8)} ${u(12)}` }}>
+      <span className="hv-body break-keep" style={{ fontSize: u(14), color: INK }}>{label}</span>
+    </Choice>
+  )
+  return (
+    <SheetFrame title="이 문제 신고하기" close={close}
+      footer={(
+        <div className="flex justify-center" style={{ gap: u(10) }}>
+          <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
+          </Slab>
+          <MainSlab label="보내기" on={on} onPress={submit} width={190} busy={busy} />
+        </div>
+      )}>
+      {words.length > 1 && (
+        <>
+          <p className="hv-body" style={{ fontSize: u(13), color: SUB }}>어떤 단어가 이상한가요?</p>
+          <div className="flex flex-wrap" style={{ gap: 10, margin: `${u(8)} 0 ${u(14)}` }}>
+            {words.map((w) => chip(w.id, w.word, word === w, () => setWord(w)))}
+          </div>
+        </>
+      )}
+      <p className="hv-body" style={{ fontSize: u(13), color: SUB }}>무엇이 이상한가요?</p>
+      <div className="flex flex-wrap" style={{ gap: 10, margin: `${u(8)} 0 ${u(8)}` }}>
+        {REPORT_REASONS.map(([code, label]) => chip(code, label, reason === code, () => setReason(code)))}
+      </div>
     </SheetFrame>
   )
 }
@@ -761,7 +819,18 @@ export default function LearnScreen() {
     if (!result) { setReady(false); hintUsed.current = false }
   }
   const openQuiz = () => ov.openSheet(({ close }) => <QuizSheet close={close} onChange={changeQuiz} />, { title: '문제 유형', bare: true })
-  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={() => ov.toast('신고를 보냈어요. 고마워요!')} onQuiz={openQuiz} />, { title: '더보기', bare: true })
+  // 신고 — 시트를 열 때의 문제를 붙잡아 둔다(그 사이 넘어가도 본 문제가 간다)
+  const openReport = () => {
+    const words = reportWords(item)
+    const send = async (word, reason) => {
+      if (MOCK_ON) return
+      const body = buildReportBody({ item, word, reason, result, mode, platform: Platform.OS, appVersion: APP_VERSION })
+      const res = await v1Call('/report', 'POST', body)
+      if (res?.code !== 200) throw new Error('report_failed')
+    }
+    ov.openSheet(({ close }) => <ReportSheet close={close} words={words} send={send} toast={ov.toast} />, { title: '이 문제 신고하기', bare: true })
+  }
+  const openMore = () => ov.openSheet(({ close }) => <MoreSheet close={close} onReport={reportWords(item).length ? openReport : null} onQuiz={openQuiz} />, { title: '더보기', bare: true })
 
   // 보석이 모자라면 학습을 그대로 둔 채 충전 시트를 올리고, 충전이 끝나면 then() 으로 하던 일을 이어 한다
   const gemShort = (e) => /not_enough_gems|보석이 부족/.test(String(e?.message || e || ''))
