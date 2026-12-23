@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OverlayContext } from './OverlayContext'
 import { rememberOverlay } from '../lib/restore'
+import { trackOverlay } from '../lib/analytics'
 import OverlayHost from './OverlayHost'
 import { sfx } from '../lib/feel/sfx'
 
@@ -21,7 +22,7 @@ export default function OverlayProvider({ children }) {
   const waiting = useRef([])
 
   // 열린 시트·모달 수 — 학습 화면 단축키가 시트 위에서 동작하지 않게 읽는다
-  useEffect(() => { document.documentElement.dataset.hvOverlay = String(stack.length); rememberOverlay(stack) }, [stack])
+  useEffect(() => { document.documentElement.dataset.hvOverlay = String(stack.length); rememberOverlay(stack); trackOverlay(stack) }, [stack])
 
   const removeTop = useCallback(() => {
     setStack((s) => s.slice(0, -1))

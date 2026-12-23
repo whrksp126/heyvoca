@@ -9,6 +9,7 @@ import { SheetFrame } from '../common/Sheet'
 import postMessageManager from '../../../webutils/postMessageManager'
 import { getNativeEnv, nativeUnavailableReason, describeBridgeError } from '../../../webutils/nativeBridge'
 import { feel } from '../../lib/feel'
+import { trackCheckout, trackPurchase, trackPurchaseFail } from '../../lib/analytics'
 import gem from '../../assets/hv/profile/ic_gem.webp'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
@@ -71,6 +72,7 @@ export default function GemSheet({ close, reason, onCharged }) {
   const products = data?.products || []
   const [st, setSt] = useState({ phase: 'list' }) // list | paying | late(오래 걸림) | cancel | error | done
   const timers = useRef([])
+  const paying = useRef(null) // 결제 중인 상품(분석용)
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
 
   // 고른 상품(p)은 남겨 둔다 — '다시 결제하기'에 쓴다
@@ -81,14 +83,19 @@ export default function GemSheet({ close, reason, onCharged }) {
       clear()
       const r = d?.data?.data
       if (r?.verified) {
+        trackPurchase(paying.current, r)
         setSt({ phase: 'done', added: Number(r.gem_added) || 0, total: Number(r.total_gems) || 0 })
         invalidateQuery(['v2', 'shop']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'home'])
-      } else fail({ phase: 'error', msg: '결제 확인을 받지 못했어요. 보석이 안 들어왔으면 고객지원으로 알려 주세요.' })
+      } else {
+        trackPurchaseFail(paying.current, 'not_verified')
+        fail({ phase: 'error', msg: '결제 확인을 받지 못했어요. 보석이 안 들어왔으면 고객지원으로 알려 주세요.' })
+      }
     })
     postMessageManager.setupIAPPurchaseError((d) => {
       clear()
       const m = typeof d?.data === 'string' ? d.data : d?.data?.message
       const cancelled = /cancel/i.test(String(d?.data?.error || d?.data?.code || ''))
+      trackPurchaseFail(paying.current, cancelled ? 'cancelled' : d?.data?.error || d?.data?.code)
       fail(cancelled ? { phase: 'cancel' } : { phase: 'error', msg: m || '스토어에서 결제를 마치지 못했어요.' })
     })
     return () => { clear(); postMessageManager.removeIAPPurchaseSuccess(); postMessageManager.removeIAPPurchaseError() }
@@ -99,9 +106,11 @@ export default function GemSheet({ close, reason, onCharged }) {
     if (blocked) { ov.toast(env.isApp ? describeBridgeError(blocked) : '보석 충전은 헤이보카 앱에서 할 수 있어요'); return }
     clear()
     setSt({ phase: 'paying', p })
+    paying.current = p
+    trackCheckout(p)
     let acked = false
     const off = postMessageManager.waitFor('iap_purchase_started', () => { acked = true })
-    timers.current.push(setTimeout(() => { if (!acked) { off(); setSt({ phase: 'error', msg: '앱이 응답하지 않아요. 앱을 최신 버전으로 업데이트해 주세요.', p }) } }, ACK_MS))
+    timers.current.push(setTimeout(() => { if (!acked) { off(); trackPurchaseFail(p, 'no_response'); setSt({ phase: 'error', msg: '앱이 응답하지 않아요. 앱을 최신 버전으로 업데이트해 주세요.', p }) } }, ACK_MS))
     timers.current.push(setTimeout(() => setSt((s) => (s.phase === 'paying' ? { phase: 'late', p } : s)), RESULT_MS))
     window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'iapPurchase', props: { itemId: p.product_id } }))
   }

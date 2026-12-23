@@ -23,6 +23,7 @@ import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './se
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
+import { trackShopBuy, trackStudyComplete, trackStudyStart } from '../../lib/analytics'
 import GemSheet from '../shop/GemSheet'
 import ShopPage from '../shop/ShopPage'
 import { setAfterBook } from '../../lib/afterBook'
@@ -729,6 +730,7 @@ export default function LearnScreen() {
       if (mode === 'sentence' && !words.some(canSentence)) { setEmpty('no_sentence'); setPhase('empty'); return }
       getItems().then((it) => { setItems(it); if (mode !== 'new') setStreak(it?.streak?.status === 'AT_RISK' ? 0 : it?.streak?.current || 0) }).catch(() => {})
       setSlides(build(words))
+      trackStudyStart(mode, words.length)
       startAt0.current = Date.now(); qAt.current = Date.now()
       setFarm(null); homeBefore.current = null
       getHome().then((h) => { homeBefore.current = h?.streak || null }).catch(() => {})
@@ -783,7 +785,7 @@ export default function LearnScreen() {
     setPhase('done')
     let r = null
     if (sidRef.current) {
-      try { r = await completeStudy(sidRef.current); setReward(r) } catch { /* 결과 화면은 그대로 보여 준다 */ }
+      try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null) } catch { /* 결과 화면은 그대로 보여 준다 */ }
     } else if (MOCK_ON) setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) // 더미: 보석·업적 장면 확인용
     // 연속 학습 — 이번 학습으로 오늘 연속 기록을 채웠으면 농장에 물 주기(더미 모드는 늘 보여 준다).
     // 서버 결과(streak.qualified_now)를 먼저 믿고, 없으면 시작 때 받아 둔 홈 상태(studied_today)로 판단한다.
@@ -845,6 +847,7 @@ export default function LearnScreen() {
       onBought={async () => {
         if (MOCK_ON) { onDone(); feel.purchase(); return }
         await buyShop({ kind: 'item', id: 'combo', qty: 1 })
+        trackShopBuy({ kind: 'item', id: 'combo' }, COMBO_SHIELD_PRICE)
         const it = await getItems().catch(() => null)
         if (it) setItems(it)
         feel.purchase() // 시트가 닫히며 개수가 오르는 순간에 맞춘다
@@ -959,6 +962,7 @@ export default function LearnScreen() {
         const buy = async () => {
           try {
             await buyShop({ kind: 'item', id: 'hint', qty: 1 })
+            trackShopBuy({ kind: 'item', id: 'hint' }, 3)
             setItems(await getItems())
             close(); feel.purchase(); ov.toast('힌트 돋보기를 샀어요!')
           } catch (e) {

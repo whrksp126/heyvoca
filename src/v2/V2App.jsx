@@ -9,6 +9,7 @@ import { runBackHandler } from './lib/back'
 import { bgm } from './lib/feel'
 import { useSettings } from './api/settings'
 import { rememberRoute } from './lib/restore'
+import { trackRoute } from './lib/analytics'
 
 /**
  * 뒤로가기 다리 — 앱이 부르는 window.onBackPressed 를 v2 단계(lib/back.js)로 처리한다.
@@ -86,7 +87,7 @@ export default function V2App() {
   useEffect(() => { bgm.start(); return () => bgm.stop() }, [])
 
   // 지금 화면을 적어 둔다 — OS 가 앱을 정리했다가 다시 켠 경우 하던 화면으로 돌아가게(lib/restore.js)
-  useEffect(() => { rememberRoute(location) }, [location])
+  useEffect(() => { rememberRoute(location); trackRoute(location.pathname) }, [location])
 
   return (
     <div className="hv-root hv-app-root h-full w-full overflow-hidden font-hv">

@@ -1,5 +1,6 @@
 import { v1Get, v2Fetch } from './client'
 import { useQuery } from './query'
+import { trackEvent } from '../lib/analytics'
 
 /**
  * GET /v2/home → { today{review_due,review_done,new_target,new_done,cleared},
@@ -14,4 +15,8 @@ export const useHome = () => useQuery(['v2', 'home'], getHome, { staleTime: 1500
 export const useSeedsLeft = (enabled) => useQuery(['v2', 'seeds-left'], () => v1Get('/farm/today-tasks'), { staleTime: 15000, enabled })
 
 /** 이번 주 선물 열기 — day: 월=0 기준 2(수)·4(금)·6(일) → { reward{kind:'gem'|'shield', amount}, gems?, shields } */
-export const openWeekGift = (day) => v2Fetch('/streak/gift', 'POST', { day })
+export async function openWeekGift(day) {
+  const r = await v2Fetch('/streak/gift', 'POST', { day })
+  trackEvent('gift_claim', { reward_type: r?.reward?.kind, reward_amount: r?.reward?.amount })
+  return r
+}

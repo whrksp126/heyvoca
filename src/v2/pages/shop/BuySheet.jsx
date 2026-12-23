@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useOverlay } from '../../overlay'
 import { useShop, buyShop } from '../../api'
 import { getMyBooks, useMyBooks } from '../../api/books'
+import { trackShopBuy } from '../../lib/analytics'
 import { takeAfterBook } from '../../lib/afterBook'
 import { playBookGet } from './BookGetFx'
 import { INK, Slab, outlined } from '../home/HomeParts'
@@ -36,6 +37,7 @@ export default function BuySheet({ item, close, onDone }) {
       // 사기 전 내 단어 수 — 연출에서 여기부터 올라간다
       const before = item.kind === 'book' ? have ?? (await getMyBooks().catch(() => null))?.all_count ?? 0 : 0
       await buyShop({ kind: item.kind, id: item.id, ...(isEmpty ? { title: title.trim() } : {}) })
+      trackShopBuy(item, item.price)
       // 승인된 순간 — 고리가 체크로 바뀌며 소리가 난다. 잠깐 보여 준 뒤 시트를 내린다
       setBusy('done'); feel.purchase()
       await new Promise((r) => setTimeout(r, 460))

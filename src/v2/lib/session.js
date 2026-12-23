@@ -5,6 +5,7 @@ import CookieManager from '@react-native-cookies/cookies'
 import { backendUrl, fetchDataAsync, getCookie, refreshAccessToken, refreshOffline, setCookie } from '../../webutils/common'
 import postMessageManager from '../../webutils/postMessageManager'
 import { MOCK_ON } from '../api/mock'
+import { trackLogin, trackSignUpIfNew } from './analytics'
 
 const send = (m) => window.ReactNativeWebView.postMessage(JSON.stringify(m))
 
@@ -31,6 +32,7 @@ export async function checkSession() {
     if (r === null) return refreshOffline ? 'offline' : 'out'
     if (r?.code !== 200) return r?.status >= 500 ? 'offline' : 'out'
     afterLogin(r.data)
+    trackSignUpIfNew(r.data)
     return 'in'
   } catch { return 'offline' }
 }
@@ -46,6 +48,7 @@ export async function loginGoogle({ googleId, email, name }) {
   const r = await fetchDataAsync(`${backendUrl}/auth/login`, 'POST', { google_id: googleId, email, name })
   if (!r?.access_token) return false
   await setCookie('userAccessToken', r.access_token)
+  trackLogin('google')
   return true
 }
 export async function loginApple({ identityToken, fullName, email, authorizationCode }) {
@@ -53,6 +56,7 @@ export async function loginApple({ identityToken, fullName, email, authorization
   const r = await fetchDataAsync(`${backendUrl}/auth/apple/oauth/app`, 'POST', { identityToken, fullName, email, authorizationCode })
   if (r?.code !== 200 || !r.accessToken) return false
   await setCookie('userAccessToken', r.accessToken)
+  trackLogin('apple')
   return true
 }
 
