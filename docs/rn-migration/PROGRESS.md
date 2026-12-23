@@ -110,3 +110,9 @@
 - OTA: 켤 때 확인(4초)→받기(25초)→바로 다시 열기. Android 는 앱 통째 재시작(화면만 새로 만들면 vision-camera 가 죽음), iOS 는 RCTTriggerReload.
 - iOS 말로 찾기: HeySpeech.swift 신설(빌드 36부터). 오타 기회: Questions.jsx slipOf(문제당 1회).
 - 문제 화면은 스크롤 없음(FitBox·RoomCtx), 홈 선물은 weekfarm 의 gift.state==='ready'.
+
+## QA 3차 (2026-12-23, OTA)
+- `src/dom/anim.js` useMotion: 처음에 없던 키(x·y 등)가 나중에 생기면 무시되던 버그 수정 — 보석이 안 날던 원인.
+- 날아가는 연출 공용: `pages/common/RewardFly.jsx`(학습 결과·선물). FlyOrb 는 출발 자리에 놓고 거리만 움직임. 자리 재기(measure.js)는 0 크기면 다른 방법으로 다시 재고, 안 되면 정해 둔 자리. iOS 원인은 미확정(기기 확인 필요).
+- 로그인: 토큰 갱신이 통신 오류·429·5xx 로 실패하면 로그인 화면으로 보내지 않음(client.js lost()). 401/403 만 로그아웃.
+- OTA: 적용은 켤 때 로딩 화면에서만. 돌아왔을 때는 받아 두기만.
