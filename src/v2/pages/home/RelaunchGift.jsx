@@ -11,8 +11,6 @@ import heyHello from '../../assets/hv/dict/hey_hello.webp'
 import gem from '../../assets/hv/profile/ic_gem.webp'
 import giftArt from '../../assets/hv/streak/gift_purple.webp'
 import hintArt from '../../assets/hv/shop/it_hint.webp'
-import shovelArt from '../../assets/hv/shop/it_shovel.webp'
-import nutrientArt from '../../assets/hv/shop/it_nutrient.webp'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 const CHANGES = [
@@ -61,8 +59,8 @@ function RelaunchSheet({ data, close, onClaimed }) {
     }
   }
   const traded = [
-    [shovelArt, '새심기 삽', data.shovel],
-    [nutrientArt, '영양 회복제', data.nutrient],
+    [gem, '새심기 삽', data.shovel],
+    [gem, '영양 회복제', data.nutrient],
   ].filter(([, , n]) => n > 0)
   const label = step === 0 ? '다음' : '받기'
 
