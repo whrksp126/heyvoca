@@ -14,6 +14,7 @@ import { PortalHost } from '../dom/portal'
 import { Route, Routes, useLocation } from '../dom/router'
 import { Event, bridgeRef, key, setNativeHandler, window } from '../dom/web'
 import V2App from '../v2/V2App'
+import UpdateGate from '../v2/pages/common/UpdateGate'
 import Start from '../v2/pages/Start'
 import Login from '../v2/pages/Login'
 import { justReloaded, startOta } from './ota'
@@ -61,6 +62,7 @@ function Frame({ onSize, inset, children, loaded }) {
         <InhCtx.Provider value={INH0}>
           {children}
           <PortalHost />
+          <UpdateGate />
         </InhCtx.Provider>
         {Platform.OS === 'ios' && <EdgeSwipe />}
       </View>
