@@ -21,7 +21,7 @@ const won = (n) => `${(Number(n) || 0).toLocaleString('ko-KR')}원`
 
 /** 보석 더미 — 많을수록 여러 개 겹쳐 그린다 */
 function GemPile({ n }) {
-  const k = n >= 100 ? 3 : n >= 30 ? 2 : 1
+  const k = n >= 1000 ? 3 : n >= 500 ? 2 : 1
   return (
     <span className="relative flex items-center justify-center" style={{ width: u(56), height: u(48) }}>
       {Array.from({ length: k }, (_, i) => (
