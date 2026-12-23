@@ -8,9 +8,8 @@ import ProfilePage from '../profile/ProfilePage'
 import DictPage from '../dict/DictPage'
 import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings, invalidateQuery } from '../../api'
-import { openWeekGift } from '../../api/home'
 import { useBackHandler } from '../../lib/back'
-import StreakSheet, { GiftOpen, giftImg, todayDone } from '../streak/StreakSheet'
+import StreakSheet, { GiftOpen, giftImg, openGiftReward, todayDone } from '../streak/StreakSheet'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
@@ -79,7 +78,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const openGift = async () => {
     if (giftBusy.current) return
     giftBusy.current = true
-    try { const r = await openWeekGift(lateGift ? lateGift.date : giftIdx); setOpening({ idx: giftIdx, reward: r.reward, total: r.reward?.kind === 'shield' ? r.shields : r.gems }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
+    try { const r = await openGiftReward(lateGift ? lateGift.date : giftIdx); setOpening({ idx: giftIdx, ...r }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
   }
   const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
   useBackHandler(closeGift, !!opening)

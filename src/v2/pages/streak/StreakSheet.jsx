@@ -4,6 +4,7 @@ import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
 import { useHome, useShop, invalidateQuery } from '../../api'
 import { openWeekGift } from '../../api/home'
+import { getItems } from '../../api/items'
 import { feel } from '../../lib/feel'
 import FarmScene from './FarmScene'
 import gem from '../../assets/hv/profile/ic_gem.webp'
@@ -17,6 +18,8 @@ import shield from '../../assets/hv/streak/shield.webp'
 import giftPurple from '../../assets/hv/streak/gift_purple.webp'
 import giftPink from '../../assets/hv/streak/gift_pink.webp'
 import giftToday from '../../assets/hv/streak/gift_today.webp'
+import hint from '../../assets/hv/shop/it_hint.webp'
+import combo from '../../assets/hv/shop/it_combo.webp'
 import BuySheet from '../shop/BuySheet'
 import RewardFly from '../common/RewardFly'
 
@@ -58,6 +61,26 @@ function ShieldChip({ count, onPlus }) {
   )
 }
 
+/** 선물 보상 종류별 그림(상점 아이템 그림)·이름 */
+const REWARD = {
+  gem: { img: gem, name: '보석' },
+  shield: { img: shield, name: '연속 학습 보호권' },
+  hint: { img: hint, name: '힌트 돋보기' },
+  combo: { img: combo, name: '콤보 방패' },
+}
+const rewardOf = (reward) => REWARD[reward?.kind] || REWARD.gem
+
+/** 선물을 열고 { reward, total } 을 돌려준다. 힌트·콤보 보유 수는 응답에 없어 아이템 조회로 맞춘다(실패하면 total 없음). */
+export async function openGiftReward(day) {
+  const r = await openWeekGift(day)
+  const kind = r.reward?.kind
+  if (kind === 'hint' || kind === 'combo') {
+    const items = await getItems().catch(() => null)
+    return { reward: r.reward, total: items?.[kind] }
+  }
+  return { reward: r.reward, total: kind === 'shield' ? r.shields : r.gems }
+}
+
 /** 하루 칸 — 학습(불꽃 체크) / 보호(방패) / 오늘(요일 글자 주황 동그라미) / 빈 날·앞날(흐린 불꽃)
  *  선물 날(3·5·7일째): 앞날·오늘=선물 상자 / 학습했으면 빛나며 통통(누르면 열림) / 열었으면 불꽃 + 받은 것 / 놓쳤으면 흐린 상자 */
 function DayCell({ label, day, idx, onOpen }) {
@@ -86,7 +109,7 @@ function DayCell({ label, day, idx, onOpen }) {
           : <Img src={flameCheck} w={34} style={done ? undefined : { filter: 'grayscale(1)', opacity: 0.32 }} />}
         {gift?.state === 'opened' && (
           <span className="absolute flex items-center rounded-full" style={{ bottom: u(-8), height: u(17), padding: `0 ${u(5)} 0 ${u(2)}`, gap: u(1), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(11), color: INK }}>
-            <Img src={gift.reward?.kind === 'shield' ? shield : gem} w={12} />{gift.reward?.amount}
+            <Img src={rewardOf(gift.reward).img} w={12} />{gift.reward?.amount}
           </span>
         )}
       </span>
@@ -107,18 +130,21 @@ export const giftImg = (idx) => (idx === 6 ? giftToday : idx === 2 ? giftPurple 
 export function GiftOpen({ idx, reward, total, onClose }) {
   const [open, setOpen] = useState(false)
   const [take, setTake] = useState(false) // 받기를 누르면 받은 것이 왼쪽 위 칸으로 날아 들어간다
-  const onTake = () => { if (open && !take) setTake(true) }
+  // 보유 수를 모르면(힌트·콤보 조회 실패) 틀린 총량을 보이지 않게 날아가는 연출 없이 닫는다
+  const onTake = () => { if (!open || take) return; if (total == null) onClose(); else setTake(true) }
   useEffect(() => {
     feel.modalOpen()
     const t = setTimeout(() => { setOpen(true); feel.giftOpen() }, 950)
     return () => clearTimeout(t)
   }, [])
   const src = giftImg(idx)
+  const { img, name } = rewardOf(reward)
+  const isGem = img === gem
   const isShield = reward?.kind === 'shield'
   return (
     <motion.div className="fixed inset-0 z-[60] flex flex-col items-center justify-center" style={{ ...UNIT_STYLE, background: 'rgba(48,32,24,.8)' }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={open ? onTake : undefined}>
-      {take && <RewardFly start n={reward.amount} before={Math.max(0, (total ?? reward.amount) - reward.amount)} icon={isShield ? shield : gem} label={isShield ? '보호권' : '보석'} top="42%" onDone={onClose} />}
+      {take && <RewardFly start n={reward.amount} before={Math.max(0, total - reward.amount)} icon={img} label={name} top="42%" onDone={onClose} />}
       <div className="relative flex items-center justify-center" style={{ width: u(220), height: u(220) }}>
         {open && !take && (
           <motion.span aria-hidden className="absolute rounded-full" style={{ inset: 0, background: 'radial-gradient(circle, rgba(255,236,160,.95) 0%, rgba(255,236,160,.35) 45%, rgba(255,236,160,0) 70%)' }}
@@ -131,7 +157,7 @@ export function GiftOpen({ idx, reward, total, onClose }) {
               exit={{ scale: 1.6, opacity: 0, transition: { duration: 0.18 } }} transition={{ duration: 0.9 }} />
           ) : take ? null : (
             <motion.div key="got" className="relative flex flex-col items-center" initial={{ scale: 0.2, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.4, opacity: 0, transition: { duration: 0.14 } }} transition={{ type: 'spring', damping: 10, stiffness: 260 }}>
-              <Img src={isShield ? shield : gem} w={isShield ? 92 : 86} />
+              <Img src={img} w={isGem ? 86 : 92} />
               {!isShield && reward?.amount > 1 && <span className="absolute font-hv" style={{ right: u(-18), bottom: u(-4), fontSize: u(30), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>×{reward.amount}</span>}
             </motion.div>
           )}
@@ -140,7 +166,7 @@ export function GiftOpen({ idx, reward, total, onClose }) {
       <AnimatePresence>
         {open && !take && (
           <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.14 } }} transition={{ delay: 0.25 }}>
-            <p className="font-hv" style={{ fontSize: u(25), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{isShield ? `보호권 ${reward.amount}개!` : `보석 ${reward.amount}개!`}</p>
+            <p className="font-hv" style={{ fontSize: u(25), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{`${name} ${reward?.amount}개!`}</p>
             <p className="hv-body" style={{ marginTop: u(6), fontSize: u(14), color: 'var(--c-FFF4E2,#FFF4E2)' }}>{idx === 6 ? '7일을 모두 채웠어요!' : `${idx + 1}일째 연속 학습 선물이에요`}</p>
             <div style={{ marginTop: u(22) }}>
               <Slab label="받기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={20} onPress={onTake} style={{ width: u(180), height: u(52) }}>
@@ -207,8 +233,7 @@ export default function StreakSheet({ streak: initial, close }) {
   const [opening, setOpening] = useState(null) // { idx, reward }
   const openGift = async (idx) => {
     try {
-      const r = await openWeekGift(idx)
-      setOpening({ idx, reward: r.reward, total: r.reward?.kind === 'shield' ? r.shields : r.gems })
+      setOpening({ idx, ...(await openGiftReward(idx)) })
     } catch (e) {
       ov.toast(e?.message || '선물을 열지 못했어요')
     }

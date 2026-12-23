@@ -14,7 +14,7 @@ export const useHome = () => useQuery(['v2', 'home'], getHome, { staleTime: 1500
 /** 아직 안 심은 단어 수(seeds_left) — /v2/home 에는 없어 기존 /farm/today-tasks 에서 읽는다. */
 export const useSeedsLeft = (enabled) => useQuery(['v2', 'seeds-left'], () => v1Get('/farm/today-tasks'), { staleTime: 15000, enabled })
 
-/** 이번 주 선물 열기 — day: 월=0 기준 2(수)·4(금)·6(일) → { reward{kind:'gem'|'shield', amount}, gems?, shields } */
+/** 이번 주 선물 열기 — day: 월=0 기준 2(수)·4(금)·6(일) → { reward{kind:'gem'|'shield'|'hint'|'combo', amount}, gems, shields } (hint·combo 보유 수는 응답에 없음 → /items) */
 export async function openWeekGift(day) {
   const r = await v2Fetch('/streak/gift', 'POST', { day })
   trackEvent('gift_claim', { reward_type: r?.reward?.kind, reward_amount: r?.reward?.amount })

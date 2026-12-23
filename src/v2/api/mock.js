@@ -49,9 +49,12 @@ function farmWeek(studiedToday) {
 }
 function openGift(p) {
   const i = +p?.day
-  const r = i === 6 ? [{ kind: 'gem', amount: 5 }, { kind: 'shield', amount: 1 }, { kind: 'gem', amount: 10 }][Math.floor(Math.random() * 3)] : { kind: 'gem', amount: 1 + Math.floor(Math.random() * 3) }
+  const pool = i === 6
+    ? [{ kind: 'gem', amount: 10 }, { kind: 'shield', amount: 1 }, { kind: 'hint', amount: 1 }, { kind: 'combo', amount: 1 }]
+    : [{ kind: 'gem', amount: 1 + Math.floor(Math.random() * 3) }, { kind: 'hint', amount: 1 }, { kind: 'combo', amount: 1 }]
+  const r = pool[Math.floor(Math.random() * pool.length)]
   giftOpened[i] = r
-  if (r.kind === 'shield') store.owned.shield += 1
+  if (r.kind !== 'gem') store.owned[r.kind] = (store.owned[r.kind] || 0) + r.amount
   return { reward: r, gems: 180 + (r.kind === 'gem' ? r.amount : 0), shields: store.owned.shield }
 }
 
