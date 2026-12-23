@@ -20,6 +20,7 @@
 		6D6EFE8A78D835E761A559A6 /* Jua-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 21F6A3257B236B17882AC154 /* Jua-Regular.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		7C381F04EB6D2438FBB79D7C /* HeyOta.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */; };
+		7C381F04EB6D2438FBB79D7D /* HeySpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77B1C5C05728B3D5EA85F2C3 /* HeySpeech.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		9A0A21F7E4699F4A958BC8F6 /* HeyWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A6391E3F4A61A60D188C9CDB /* HeyWidget.appex */; settings = {ATTRIBUTES = (RemoveHeaderMapOnCopy, ); }; };
 		9B3E75ADAAF6416C9B021F18 /* Colors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A25B70B470D044439994207D /* Colors.xcassets */; };
@@ -39,6 +40,7 @@
 		D5ADA419C9BE569394469507 /* HeyWidgetModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */; };
 		E458B9D8058793994508270A /* HeyAudioModule.m in Sources */ = {isa = PBXBuildFile; fileRef = BDBB6761621BFCDB34D332E9 /* HeyAudioModule.m */; };
 		EFBEBBDE69B2AEDCDAEABC24 /* HeyOta.m in Sources */ = {isa = PBXBuildFile; fileRef = 77DF1EB347059B627EB2F909 /* HeyOta.m */; };
+		EFBEBBDE69B2AEDCDAEABC25 /* HeySpeech.m in Sources */ = {isa = PBXBuildFile; fileRef = 77DF1EB347059B627EB2F90A /* HeySpeech.m */; };
 		F0A39CCD81D7C9AE05D2396A /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91C6F09DBA314EDD8F2FF48 /* SceneDelegate.swift */; };
 		F7973FE5E49F45C08483C780 /* BootSplash.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 78EC8998474F4CF580164ECE /* BootSplash.storyboard */; };
 /* End PBXBuildFile section */
@@ -87,7 +89,9 @@
 		6F7B3D67F39C835C7715C284 /* HeyWidgetModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyWidgetModule.m; path = heyvoca/HeyWidgetModule.m; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = heyvoca/AppDelegate.swift; sourceTree = "<group>"; };
 		77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeyOta.swift; path = heyvoca/HeyOta.swift; sourceTree = "<group>"; };
+		77B1C5C05728B3D5EA85F2C3 /* HeySpeech.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HeySpeech.swift; path = heyvoca/HeySpeech.swift; sourceTree = "<group>"; };
 		77DF1EB347059B627EB2F909 /* HeyOta.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyOta.m; path = heyvoca/HeyOta.m; sourceTree = "<group>"; };
+		77DF1EB347059B627EB2F90A /* HeySpeech.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeySpeech.m; path = heyvoca/HeySpeech.m; sourceTree = "<group>"; };
 		78EC8998474F4CF580164ECE /* BootSplash.storyboard */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = BootSplash.storyboard; path = heyvoca/BootSplash.storyboard; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = heyvoca/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		8866BB60A2A7CAA890235872 /* HeyLaunch.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = HeyLaunch.m; path = heyvoca/HeyLaunch.m; sourceTree = "<group>"; };
@@ -161,7 +165,9 @@
 				FC7B2BA5CC324F190EFD34AA /* HeyLaunch.swift */,
 				8866BB60A2A7CAA890235872 /* HeyLaunch.m */,
 				77B1C5C05728B3D5EA85F2C2 /* HeyOta.swift */,
+				77B1C5C05728B3D5EA85F2C3 /* HeySpeech.swift */,
 				77DF1EB347059B627EB2F909 /* HeyOta.m */,
+				77DF1EB347059B627EB2F90A /* HeySpeech.m */,
 				21F6A3257B236B17882AC154 /* Jua-Regular.ttf */,
 				6510F6CE56B31F726A32392A /* Pretendard-Regular.ttf */,
 				44CC6E51F2D82838EF4CF91E /* Pretendard-Medium.ttf */,
@@ -457,7 +463,9 @@
 				0135296510C4B1428709733A /* HeyLaunch.swift in Sources */,
 				A3FA4FAB9D2D4B0E888D050A /* HeyLaunch.m in Sources */,
 				7C381F04EB6D2438FBB79D7C /* HeyOta.swift in Sources */,
+				7C381F04EB6D2438FBB79D7D /* HeySpeech.swift in Sources */,
 				EFBEBBDE69B2AEDCDAEABC24 /* HeyOta.m in Sources */,
+				EFBEBBDE69B2AEDCDAEABC25 /* HeySpeech.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -488,7 +496,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = heyvoca/heyvoca.entitlements;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = heyvoca/Info.plist;
@@ -521,7 +529,7 @@
 				CODE_SIGN_ENTITLEMENTS = heyvoca/heyvoca.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				INFOPLIST_FILE = heyvoca/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = heyvoca;
@@ -703,7 +711,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = HeyWidget/HeyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HeyWidget/Info.plist;
@@ -731,7 +739,7 @@
 				CODE_SIGN_ENTITLEMENTS = HeyWidget/HeyWidget.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_TEAM = BB8GGQPRRX;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HeyWidget/Info.plist;

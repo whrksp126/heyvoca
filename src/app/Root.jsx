@@ -1,6 +1,7 @@
 // 앱의 뿌리 — 화면 크기·안전 영역, 주소별 화면, 뒤로가기, 앱 수명 주기.
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState, BackHandler, DeviceEventEmitter, Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { ReduceMotion, ReducedMotionConfig } from 'react-native-reanimated'
 import RNBootSplash from 'react-native-bootsplash'
 import CookieManager from '@react-native-cookies/cookies'
 import CompanySplash from '../components/CompanySplash'
@@ -15,7 +16,7 @@ import { Event, bridgeRef, key, setNativeHandler, window } from '../dom/web'
 import V2App from '../v2/V2App'
 import Start from '../v2/pages/Start'
 import Login from '../v2/pages/Login'
-import { startOta } from './ota'
+import { justReloaded, startOta } from './ota'
 import '../webutils/haptics'
 import postMessageManager from '../webutils/postMessageManager'
 
@@ -70,7 +71,7 @@ function Frame({ onSize, inset, children, loaded }) {
 
 export default function Root() {
   const [loaded, setLoaded] = useState(false)
-  const [company, setCompany] = useState(true)
+  const [company, setCompany] = useState(!justReloaded)
   useEffect(() => { RNBootSplash.hide({ fade: false }) }, [])
   useEffect(() => startOta(), [])
   useEffect(() => { const t = setTimeout(() => setLoaded(true), 8000); return () => clearTimeout(t) }, [])
@@ -91,6 +92,7 @@ export default function Root() {
 
   return (
     <View style={styles.fill}>
+      <ReducedMotionConfig mode={ReduceMotion.Never} />
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
       <EnvProvider>{({ onSize, inset }) => <Frame onSize={onSize} inset={inset} loaded={loaded}><View style={fill}><Screens onPainted={() => setLoaded(true)} /></View></Frame>}</EnvProvider>
       {company && <CompanySplash ready={loaded} onDone={() => setCompany(false)} />}

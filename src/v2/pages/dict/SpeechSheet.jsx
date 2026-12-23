@@ -57,12 +57,14 @@ function useListener(onPartial, onFinal, onError, onEnd) {
 }
 
 const errText = (code, msg) => ({
-  permission: '마이크 권한을 허용해 주세요',
+  permission: '설정에서 마이크와 음성 인식을 켜 주세요',
   unavailable: '이 기기에서는 말로 찾기를 쓸 수 없어요',
   old_app: '앱을 업데이트하면 말로 찾을 수 있어요',
   'no-speech': '아무 말도 듣지 못했어요',
   7: '알아듣지 못했어요. 다시 말해 주세요',
   6: '아무 말도 듣지 못했어요',
+  network: '인터넷 연결을 확인해 주세요',
+  2: '인터넷 연결을 확인해 주세요',
 }[code] || msg || '알아듣지 못했어요. 다시 말해 주세요')
 
 /** 첫 단어(또는 짧은 구)만 — 검색창에 넣을 말 */
@@ -78,6 +80,7 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
   const [text, setText] = useState('')
   const [alts, setAlts] = useState([])
   const [err, setErr] = useState('')
+  const [code, setCode] = useState('')
   const finalRef = useRef(false)
   const endTimer = useRef(null)
   useEffect(() => () => clearTimeout(endTimer.current), [])
@@ -85,12 +88,12 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
   const L = useListener(
     (t) => { setText(t) },
     (t, a) => { finalRef.current = true; setText(t); setAlts([...new Set([t, ...a].map(clean).filter(Boolean))].slice(0, 5)); setState('done'); feel.pick() },
-    (code, m) => { setErr(errText(code, m)); setState('error'); feel.denied() },
+    (c, m) => { clearTimeout(endTimer.current); setCode(String(c)); setErr(errText(c, m)); setState('error'); feel.denied() },
     // '말 끝남'은 결과보다 먼저 온다(기기 인식) — 바로 오류로 바꾸면 물결이 꺼졌다 켜지며 깜빡인다.
     // 조금 기다려도 결과·오류가 없을 때만 못 들은 것으로 본다.
     () => { clearTimeout(endTimer.current); endTimer.current = setTimeout(() => { if (!finalRef.current) setState((s) => (s === 'listening' ? 'error' : s)) }, 2500) },
   )
-  const go = (lg = lang) => { clearTimeout(endTimer.current); finalRef.current = false; setText(''); setAlts([]); setErr(''); setState('listening'); feel.tap(); L.start(lg) }
+  const go = (lg = lang) => { clearTimeout(endTimer.current); finalRef.current = false; setText(''); setAlts([]); setErr(''); setCode(''); setState('listening'); feel.tap(); L.start(lg) }
 
   useEffect(() => { const t = setTimeout(() => go(), 350); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (state === 'error' && !err) setErr('아무 말도 듣지 못했어요') }, [state, err])
@@ -140,7 +143,12 @@ export default function SpeechSheet({ learning = 'en', onPick, close }) {
           {state === 'error' ? (
             <>
               <span className="hv-body text-center break-keep" style={{ fontSize: u(15), color: 'var(--c-C4503F,#C4503F)' }}>{err}</span>
-              <span className="hv-body" style={{ marginTop: u(6), fontSize: u(13), color: SUB }}>마이크를 눌러 다시 말해 보세요</span>
+              {code === 'permission' && (
+                <button type="button" onClick={() => { feel.tap(); postMessageManager.sendMessageToReactNative('openAppSettings', {}); close() }}
+                  style={{ marginTop: u(12), height: u(42), padding: `0 ${u(18)}`, borderRadius: u(14), background: 'var(--c-FDB660,#FDB660)', border: `${u(2)} solid var(--c-D98C34,#D98C34)`, fontSize: u(16) }}>
+                  <span style={outlined('var(--c-C77B26,#C77B26)', 4)}>설정 열기</span>
+                </button>
+              )}
             </>
           ) : state === 'done' && alts.length ? (
             <>

@@ -100,14 +100,15 @@ function DayCell({ label, day, idx, onOpen }) {
 }
 
 /** 선물 열기 — 상자가 흔들리다 터지고 받은 것이 튀어나온다 */
-function GiftOpen({ idx, reward, onClose }) {
+export const giftImg = (idx) => (idx === 6 ? giftToday : idx === 2 ? giftPurple : giftPink)
+export function GiftOpen({ idx, reward, onClose }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     feel.modalOpen()
     const t = setTimeout(() => { setOpen(true); feel.giftOpen() }, 950)
     return () => clearTimeout(t)
   }, [])
-  const src = idx === 6 ? giftToday : idx === 2 ? giftPurple : giftPink
+  const src = giftImg(idx)
   const isShield = reward?.kind === 'shield'
   return (
     <motion.div className="fixed inset-0 z-[60] flex flex-col items-center justify-center" style={{ ...UNIT_STYLE, background: 'rgba(48,32,24,.8)' }}

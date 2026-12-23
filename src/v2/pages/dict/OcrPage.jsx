@@ -1,5 +1,4 @@
 import { Image } from 'react-native'
-import { unitPx } from '../learn/fx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { backendUrl, fetchDataAsync } from '../../../webutils/common'
@@ -14,6 +13,7 @@ import { RoundBtn, IcBack } from '../common/TopBar'
 import { showNotice } from '../common/notice'
 import icCamera from '../../assets/hv/dict/ic_camera.webp'
 import heyLook from '../../assets/hv/dict/hey_look.webp'
+import PhotoStage from './PhotoStage'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 const LINE = 'var(--c-E6DCC9,#E6DCC9)'
@@ -50,7 +50,7 @@ export default function OcrPage({ close, learning = 'en', onPick, autoSource }) 
   const [matched, setMatched] = useState([])
   const [busy, setBusy] = useState(false)
   const [sel, setSel] = useState(null)
-  const [box, setBox] = useState({ w: 0, h: 0 })
+  const lastTap = useRef(null) // 사진에서 마지막으로 누른 단어 번호 — 같은 자리를 또 누르면 구 ↔ 단어
 
   useEffect(() => {
     const offs = [
@@ -63,7 +63,7 @@ export default function OcrPage({ close, learning = 'en', onPick, autoSource }) 
         if (img && !(size.width && size.height)) {
           Image.getSize(img.startsWith('data:') ? img : `data:image/jpeg;base64,${img}`, (width, height) => setPayload((p) => (p && p.img === img ? { ...p, size: { width, height } } : p)), () => {})
         }
-        setSel(null); setMatched([]); setPhase('result'); setBusy(true)
+        setSel(null); setMatched([]); setPhase('result'); lastTap.current = null; setBusy(true)
         try {
           const res = await fetchDataAsync(`${backendUrl}/ocr/words?lang=${encodeURIComponent(learning)}`, 'POST', { words: d.words || [], lang: learning })
           setMatched(res?.code === 200 ? res.data?.matched_words || [] : [])
@@ -102,24 +102,36 @@ export default function OcrPage({ close, learning = 'en', onPick, autoSource }) 
     return () => clearTimeout(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 사진 위 표시 — 사전에 있는 단어가 찍힌 자리
+  // 사진 위 표시 — 사전 단어마다 찍힌 자리(단어 번호)
   const pw = payload?.size?.width || 0
   const ph = payload?.size?.height || 0
-  const fit = pw && ph && box.w && box.h ? Math.min(box.w / pw, box.h / ph) : 0
-  const marks = useMemo(() => {
-    if (!payload?.words || !matched.length) return []
+  const uri = payload?.img ? (payload.img.startsWith('data:') ? payload.img : `data:image/jpeg;base64,${payload.img}`) : null
+  const { spots, marked } = useMemo(() => {
+    const spots = new Map()
+    const marked = new Set()
     // 사진 속 글자는 'apple,' '(word)' 처럼 문장부호가 붙어 온다 — 앞뒤 부호를 떼고 맞춘다
     const key = (t) => (ja ? (t || '') : (t || '').toLowerCase()).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
-    const by = new Map(matched.map((mw) => [key(mw.word), mw]))
-    const out = []
-    payload.words.forEach((w, i) => {
-      const mw = by.get(key(w.text))
-      if (mw && w.boundingBox) out.push({ i, mw, b: w.boundingBox })
+    const words = payload?.words || []
+    matched.forEach((mw) => {
+      // 서버가 자리(indexes)를 주면 그대로(구·활용형), 없으면 글자가 같은 단어
+      const at = mw.indexes || words.reduce((acc, w, i) => (key(w.text) === key(mw.word) ? [...acc, i] : acc), [])
+      spots.set(mw.id, at)
+      at.forEach((i) => marked.add(i))
     })
-    return out
+    return { spots, marked: [...marked].sort((x, y) => x - y) }
   }, [payload, matched, ja])
+  const picked = useMemo(() => (sel ? spots.get(sel.id) || [] : []), [sel, spots])
 
+  /** 그 자리의 표현들 — 구가 먼저(서버 순서), 그다음 단어 */
+  const atSpot = (i) => matched.filter((mw, k) => spots.get(mw.id)?.includes(i) && matched.findIndex((o) => o.word === mw.word) === k).sort((x, y) => Number(/\s/.test(y.word)) - Number(/\s/.test(x.word)))
   const choose = (mw) => { feel.pick(); setSel(mw) }
+  const tapWord = (i) => {
+    const list = atSpot(i)
+    if (!list.length) return
+    const k = lastTap.current === i ? list.findIndex((mw) => mw.id === sel?.id) : -1
+    lastTap.current = i
+    choose(list[(k + 1) % list.length])
+  }
   const open = (mw) => { feel.tap(); setSel(mw); onPick(mw.word) } // 사전 화면이 이 위에 열린다 — 돌아오면 이 목록 그대로
 
   return (
@@ -155,21 +167,8 @@ export default function OcrPage({ close, learning = 'en', onPick, autoSource }) 
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col items-center" style={{ padding: `${u(16)} 0 0` }}>
           {/* 사진 + 찾은 단어 표시 */}
-          <div onLayout={(e) => { const l = e.nativeEvent.layout; const b = unitPx() * 2; setBox({ w: l.width - b * 2, h: l.height - b * 2 }) }} className="relative shrink-0 overflow-hidden" style={{ width: COL, height: u(300), borderRadius: u(18), background: 'var(--c-2B211B,#2B211B)', border: `${u(2)} solid var(--c-CDB89C,#CDB89C)` }}>
-            {payload?.img && fit > 0 && (
-              <div className="absolute" style={{ left: (box.w - pw * fit) / 2, top: (box.h - ph * fit) / 2, width: pw * fit, height: ph * fit }}>
-                <img src={payload.img.startsWith('data:') ? payload.img : `data:image/jpeg;base64,${payload.img}`} alt="촬영한 사진" draggable={false} className="absolute inset-0 h-full w-full" />
-                {marks.map(({ i, mw, b }) => {
-                  const on = sel && sel.id === mw.id
-                  return (
-                    <button key={i} type="button" aria-label={mw.word} onClick={() => choose(mw)} className="absolute"
-                      style={{ left: (b.left ?? b.x ?? 0) * fit - 2, top: (b.top ?? b.y ?? 0) * fit - 1, width: b.width * fit + 4, height: b.height * fit + 2, borderRadius: 3,
-                        background: on ? 'rgba(255,150,40,.42)' : 'rgba(255,226,60,.38)',
-                        boxShadow: on ? '0 0 0 2px var(--c-F08A00,#F08A00)' : 'none', transition: 'background .15s' }} />
-                  )
-                })}
-              </div>
-            )}
+          <div className="relative shrink-0 overflow-hidden" style={{ width: COL, height: u(300), borderRadius: u(18), background: 'var(--c-2B211B,#2B211B)', border: `${u(2)} solid var(--c-CDB89C,#CDB89C)` }}>
+            <PhotoStage uri={uri} pw={pw} ph={ph} words={payload?.words || []} marked={marked} picked={picked} labelOf={(i) => atSpot(i)[0]?.word} onTapWord={tapWord} />
           </div>
 
           {/* 찾은 단어 목록 */}

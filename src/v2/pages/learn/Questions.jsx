@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
 import { feel, sfx, vibe } from '../../lib/feel'
@@ -6,7 +6,7 @@ import { INK } from '../home/HomeParts'
 import { u, UNIT_STYLE, padBot } from '../home/scale'
 import { createPortal } from 'react-dom'
 import { RoundBtn } from '../common/TopBar'
-import { TONES as TONE, Stamp, Shake } from './fx'
+import { TONES as TONE, Stamp, Shake, RoomCtx } from './fx'
 import { KeyArea, useKey } from '../../../dom/keyarea'
 import { rectOf } from '../../../dom/measure'
 import icSpeaker from '../../assets/hv/dict/ic_speaker.webp'
@@ -417,10 +417,28 @@ const norm = (c) => toHira(c || '').toLowerCase()
 const isSlot = (c, ja) => (ja ? /[ぁ-ゖァ-ヶーa-zA-Z0-9]/.test(c) : /[a-zA-Z0-9]/.test(c))
 const toKata = (s) => s.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
 const isKata = (c) => /[\u30A1-\u30F6]/.test(c || '')
+/* 손이 미끄러진 오타인지 — 키 하나만 다르고 그 키가 정답 키의 바로 옆이거나, 이웃한 두 글자의 순서만 바뀐 것 */
+const KEY_AT = {}
+;[['1234567890', 0], ['qwertyuiop', 0], ['asdfghjkl', 0.5], ['zxcvbnm', 1.5]].forEach(([row, dx], y) => [...row].forEach((c, x) => { KEY_AT[c] = [x + dx, y] }))
+function nearKey(a, b, ja) {
+  const x = norm(a), y = norm(b)
+  if (ja && KANA.flat().some((r) => r.includes(x) && r.includes(y))) return true // 가나 — 같은 키를 한 번 더(덜) 누름
+  const p = KEY_AT[x], r = KEY_AT[y]
+  return !!p && !!r && Math.hypot(p[0] - r[0], p[1] - r[1]) < 1.2
+}
+function slipOf(letters, chars, fixed, ja) {
+  const bad = chars.map((_, i) => i).filter((i) => norm(letters[i]) !== norm(chars[i]))
+  if (bad.some(fixed)) return null
+  if (bad.length === 1) return nearKey(letters[bad[0]], chars[bad[0]], ja) ? bad : null
+  if (bad.length === 2 && bad[1] === bad[0] + 1 && norm(letters[bad[0]]) === norm(chars[bad[1]]) && norm(letters[bad[1]]) === norm(chars[bad[0]])) return bad
+  return null
+}
 /** 철자 정답 — 일본어는 읽기(가타카나 단어는 가타카나 그대로). 채점은 히라가나·가타카나를 구분하지 않는다 */
 export const spellAnswer = (w) => (w.language === 'ja' ? (w.reading || w.word) : w.word)
 
-export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, result, onReady, onSpeak }, ref) {
+export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, result, onReady, onSpeak, onTypo }, ref) {
+  const room = useContext(RoomCtx)
+  const typoUsed = useRef(false)
   const ja = q.word.language === 'ja'
   const ans = spellAnswer(q.word)
   const chars = [...ans]
@@ -443,6 +461,15 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
 
   useImperativeHandle(ref, () => ({
     grade: () => {
+      // 옆 키를 스친 것 같은 오타는 문제마다 한 번, 그 글자만 비우고 다시 누르게 한다(틀린 것으로 치지 않음)
+      const slip = typoUsed.current ? null : slipOf(letters, chars, fixed, ja)
+      if (slip) {
+        typoUsed.current = true
+        feel.unplace()
+        setLetters((l) => l.map((c, k) => (slip.includes(k) ? '' : c)))
+        onTypo?.()
+        return null
+      }
       const ok = letters.map(norm).join('') === chars.map(norm).join('')
       return { kind: ok ? 'correct' : 'wrongSpell', items: [{ w: q.word, ok }] }
     },
@@ -522,7 +549,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
 
   return (
     <Shake n={cardTone === 'bad' ? 1 : 0}>
-      <BigCard tone={cardTone} stampLabel={learnIt ? '몰랐어요' : undefined} className="flex flex-col items-center justify-center text-center" style={{ minHeight: u(214), padding: `${u(18)} ${u(16)} ${u(12)}` }}>
+      <BigCard tone={cardTone} stampLabel={learnIt ? '몰랐어요' : undefined} className="flex flex-col items-center justify-center text-center" style={{ minHeight: u(Math.max(150, Math.min(214, room - 24))), padding: `${u(18)} ${u(16)} ${u(12)}` }}>
         {/* 신규 단어 확인 문제 표시 — 카드 위 테두리에 걸친 띠(높이를 차지하지 않는다) */}
         {q.pretest && <NewBadge />}
         {/* 품사 + 뜻 — 한 줄 */}

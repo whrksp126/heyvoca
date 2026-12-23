@@ -7,6 +7,7 @@ import React
 enum HeyOtaStore {
   static let d = UserDefaults(suiteName: "hey_ota") ?? .standard
   static var running = ""
+  static var reloaded = false
   private static var picked = false
   private static var url: URL?
 
@@ -17,6 +18,8 @@ enum HeyOtaStore {
     try? u.setResourceValues(v)
     return u
   }
+  /// 방금 받은 묶음으로 바로 다시 열 때 — 고르기를 처음부터 다시 한다
+  static func repick() { picked = false; url = nil; running = ""; reloaded = true }
   static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
   static var build: Int { Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 0 }
 
@@ -59,12 +62,17 @@ class HeyOta: NSObject {
 #else
     let on = true
 #endif
-    return ["id": HeyOtaStore.running, "version": HeyOtaStore.version, "build": HeyOtaStore.build, "enabled": on]
+    return ["id": HeyOtaStore.running, "version": HeyOtaStore.version, "build": HeyOtaStore.build, "enabled": on, "reloaded": HeyOtaStore.reloaded]
   }
 
   @objc func confirm() {
     let d = HeyOtaStore.d
     if !HeyOtaStore.running.isEmpty, d.string(forKey: "cur") == HeyOtaStore.running { d.set(true, forKey: "ok"); d.set(0, forKey: "tries") }
+  }
+
+  /// 받아 둔 묶음으로 지금 바로 다시 연다
+  @objc func reload() {
+    DispatchQueue.main.async { HeyOtaStore.repick(); RCTTriggerReloadCommandListeners("HeyOta") }
   }
 
   /// 다음 실행부터 앱에 든 화면으로

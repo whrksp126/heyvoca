@@ -52,8 +52,8 @@ function Panel({ children, style }) {
  * 효과음·배경음·진동 카드 — 카드 전체가 켜고 끄는 버튼.
  * 꺼짐: 그림을 흐리게(회색) + 대각선 취소선, 글자도 흐리게.
  */
-function ToggleCard({ tile, label, on, onChange }) {
-  const { pressed, handlers } = usePress(() => { onChange(!on); fx.toggle(!on) }, { minMs: 70, silent: true })
+function ToggleCard({ kind, tile, label, on, onChange }) {
+  const { pressed, handlers } = usePress(() => { onChange(!on); fx.toggle(!on, kind) }, { minMs: 70, silent: true })
   const d = 4 // 눌림은 윗면만 내려가게(바깥 크기 고정)
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} {...handlers}
@@ -81,9 +81,9 @@ export function FeelToggles({ style }) {
   const feel = useFeelSettings()
   return (
     <div className="flex justify-center" style={{ gap: u(12), ...style }}>
-      <ToggleCard tile={tileSpeaker} label="효과음" on={feel.sfx} onChange={(v) => setSetting('sfx', v)} />
-      <ToggleCard tile={tileMusic} label="배경음" on={feel.music} onChange={(v) => setSetting('music', v)} />
-      <ToggleCard tile={tilePhone} label="진동" on={feel.vibe} onChange={(v) => setSetting('vibe', v)} />
+      <ToggleCard kind="sfx" tile={tileSpeaker} label="효과음" on={feel.sfx} onChange={(v) => setSetting('sfx', v)} />
+      <ToggleCard kind="music" tile={tileMusic} label="배경음" on={feel.music} onChange={(v) => setSetting('music', v)} />
+      <ToggleCard kind="vibe" tile={tilePhone} label="진동" on={feel.vibe} onChange={(v) => setSetting('vibe', v)} />
     </div>
   )
 }

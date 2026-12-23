@@ -48,6 +48,7 @@ class HeyAudioModule: NSObject {
     nc.addObserver(self, selector: #selector(onBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
     nc.addObserver(self, selector: #selector(onInterrupt(_:)), name: AVAudioSession.interruptionNotification, object: nil)
     nc.addObserver(self, selector: #selector(onConfigChange), name: .AVAudioEngineConfigurationChange, object: engine)
+    nc.addObserver(self, selector: #selector(onConfigChange), name: Notification.Name("HeyAudioResume"), object: nil) // 말로 찾기가 끝난 뒤
   }
 
   // MARK: - 엔진·세션
@@ -57,7 +58,8 @@ class HeyAudioModule: NSObject {
     if engine.isRunning { return true }
     do {
       let s = AVAudioSession.sharedInstance()
-      try s.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+      // 말로 찾기로 듣는 중이면 세션을 바꾸지 않는다(마이크가 끊긴다)
+      if s.category != .playAndRecord { try s.setCategory(.playback, mode: .default, options: [.mixWithOthers]) }
       try s.setActive(true)
       engine.prepare()
       try engine.start()

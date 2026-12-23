@@ -10,7 +10,7 @@ import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout.webp'
 import gemIcon from '../../assets/hv/profile/ic_gem.webp'
 import flame from '../../assets/hv/streak/flame.webp'
-import { WaterScene } from '../streak/FarmScene'
+import { WaterScene, WATER_AT } from '../streak/FarmScene'
 import { WeekRow } from '../streak/StreakSheet'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
@@ -81,10 +81,14 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
   useEffect(() => {
     const t1 = setTimeout(() => feel.pop(), 60)
     const t2 = setTimeout(() => (perfect ? feel.fanfare() : feel.celebrate()), 320)
-    // 보석이 있으면 축하 멘트가 나온 뒤 이어서 보석 연출 → 끝나면 넘어갈 수 있다
-    const t3 = setTimeout(() => (hasGem ? setGemGo(true) : setCanGo(true)), hasGem ? 1250 : 1700)
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
-  }, [perfect, hasGem])
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // 보석이 있으면 축하 멘트가 나온 뒤 이어서 보석 연출 → 끝나면 넘어갈 수 있다. 보상 응답은 늦게 올 수 있어 소리와 따로 센다
+  const born = useRef(Date.now())
+  useEffect(() => {
+    const t = setTimeout(() => (hasGem ? setGemGo(true) : setCanGo(true)), Math.max(0, (hasGem ? 1250 : 1700) - (Date.now() - born.current)))
+    return () => clearTimeout(t)
+  }, [hasGem])
 
   return (
     <motion.div className="absolute inset-0 flex flex-col items-center overflow-hidden" onClick={() => { if (canGo) { feel.tap(); onContinue() } }}
@@ -151,10 +155,11 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
   const week = days > 0 && days % 7 === 0
   const grown = (after?.stage ?? 0) > (before?.stage ?? 0)
   useEffect(() => {
-    const t0 = setTimeout(() => feel.water(), 200)
-    const t1 = setTimeout(() => { if (grown) feel.reward(); else feel.water() }, 1300)
-    const t2 = setTimeout(() => setCanGo(true), 2300)
-    const t3 = setTimeout(() => { setShown(days); feel.orbArrive() }, 900)
+    // WaterScene 의 장면(WATER_AT)에 맞춘다 — 물이 나올 때 물소리, 자랄 때 숫자가 오른다
+    const t0 = setTimeout(() => feel.water(), WATER_AT.pour)
+    const t1 = setTimeout(() => { if (grown) feel.reward(); else feel.water() }, WATER_AT.grow)
+    const t2 = setTimeout(() => setCanGo(true), WATER_AT.out + 250)
+    const t3 = setTimeout(() => { setShown(days); feel.orbArrive() }, WATER_AT.grow)
     return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
   }, [grown, days])
   const stage = after?.stage ?? 0
@@ -186,9 +191,9 @@ function FarmWater({ before, after, days, prevDays, onContinue }) {
       </div>
 
       <motion.p className="relative" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }} style={{ fontSize: u(21), color: INK }}>{line}</motion.p>
-      {/* 이번 주 — 연속 학습 화면과 같은 칸(불꽃 체크·보호권·선물 상자), 오늘 칸이 톡 나타난다 */}
+      {/* 이번 주 — 연속 학습 화면과 같은 칸이지만 불꽃만(선물은 홈·연속 학습 화면에서), 오늘 칸이 톡 나타난다 */}
       <div className="relative" style={{ marginTop: u(14) }}>
-        {after?.days?.length ? <WeekRow days={after.days} popToday /> : null}
+        {after?.days?.length ? <WeekRow days={after.days.map((d) => ({ ...d, gift: null }))} popToday /> : null}
       </div>
 
       <div className="relative flex flex-col items-center" style={{ height: u(96), marginTop: u(22) }}>

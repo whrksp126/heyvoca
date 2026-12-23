@@ -56,12 +56,22 @@ export function TextRun({ list, inh, style, ellipsis }) {
       const flat = { ...st, color: sc, textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined }
       return (
         <View style={[shrink, style]} pointerEvents="none"><View>
-          {inh.shadow && (() => { const s = shadows(inh.shadow, env)[0]; return Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const dx = s.x + Math.cos(a) * r, dy = s.y + Math.sin(a) * r; return <Text key={`s${k}`} {...props} style={[flat, { color: s.color, position: 'absolute', left: dx, right: -dx, top: dy, opacity: k ? 0.35 : 1 }]}>{body({ color: s.color, flat: true })}</Text> }) })()}
+          {inh.shadow && (() => {
+            // 겹친 만큼 진해지지 않게 — 불투명하게 겹쳐 그린 묶음 전체를 한 번만 옅게 한다
+            const s = shadows(inh.shadow, env)[0]
+            const m = /^rgba\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)[,\s/]+([\d.]+)\s*\)$/.exec(s.color)
+            const solid = m ? `rgb(${m[1]},${m[2]},${m[3]})` : s.color
+            return (
+              <View needsOffscreenAlphaCompositing style={{ position: 'absolute', left: -r - 2, right: -r - 2, top: -r, bottom: -r - s.y - 2, opacity: m ? +m[4] : 1 }}>
+                {Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * Math.PI * 2; const dx = r + 2 + s.x + Math.cos(a) * r, dy = r + s.y + Math.sin(a) * r; return <Text key={k} {...props} style={[flat, { color: solid, position: 'absolute', left: dx, right: 2 * (r + 2) - dx, top: dy }]}>{body({ color: solid, flat: true })}</Text> })}
+              </View>
+            )
+          })()}
           {Array.from({ length: n }, (_, k) => {
             const a = (k / n) * Math.PI * 2; const dx = Math.cos(a) * r, dy = Math.sin(a) * r
             return <Text key={k} {...props} aria-hidden importantForAccessibility="no" style={[flat, { position: 'absolute', left: dx, right: -dx, top: dy }]}>{body({ color: b.color, flat: true })}</Text>
           })}
-          <Text {...props} style={[st, { textShadowColor: undefined }, !under && r > 0.5 && { color: st.color }]}>{body()}</Text>
+          <Text {...props} style={[st, { textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined }, !under && r > 0.5 && { color: st.color }]}>{body()}</Text>
         </View></View>
       )
     }

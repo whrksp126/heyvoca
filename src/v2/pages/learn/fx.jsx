@@ -1,7 +1,11 @@
 // 학습 화면 연출 — MOTION_SOUND_HAPTIC.md §4 를 헤이보카 결로 옮긴 것.
 // 도장: 2.2배에서 찍히듯 내려앉음(150ms) + 정답이면 별 8개 링 / 오답: 좌우 흔들림 / 콤보 단어 / 종이조각
+import { createContext } from 'react'
 import { motion } from 'framer-motion'
 import { u, BASE_W, BASE_H } from '../home/scale'
+
+/** 문제가 쓸 수 있는 높이(u) — LearnScreen 의 FitBox 가 알려 준다 */
+export const RoomCtx = createContext(999)
 
 /** 화면 단위 u 를 px 숫자로(CSS 애니메이션 값에 넣는다) */
 export const unitPx = () => (typeof window === 'undefined' ? 1 : Math.min(window.innerWidth / BASE_W, window.innerHeight / BASE_H))

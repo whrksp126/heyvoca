@@ -9,6 +9,7 @@ import { u } from '../home/scale'
 import { SheetFrame } from '../common/Sheet'
 import GemSheet from './GemSheet'
 import gem from '../../assets/hv/profile/ic_gem.webp'
+import { Spin, DoneCheck } from '../common/Spin'
 import { feel } from '../../lib/feel'
 
 const Img = ({ src, w }) => <img src={src} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ width: u(w) }} />
@@ -21,7 +22,7 @@ export default function BuySheet({ item, close, onDone }) {
   const ov = useOverlay()
   const gems = useShop().data?.gems
   const have = useMyBooks().data?.all_count
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(false) // false | 'wait'(서버 답을 기다림) | 'done'(승인됨)
   const isEmpty = item.kind === 'empty_book'
   const [title, setTitle] = useState('내 단어장')
   const free = !item.price
@@ -30,12 +31,15 @@ export default function BuySheet({ item, close, onDone }) {
   const buy = async () => {
     if (lack) { charge(); return }
     if (isEmpty && !title.trim()) { ov.toast('단어장 이름을 적어 주세요'); return }
-    setBusy(true)
+    setBusy('wait')
     try {
       // 사기 전 내 단어 수 — 연출에서 여기부터 올라간다
       const before = item.kind === 'book' ? have ?? (await getMyBooks().catch(() => null))?.all_count ?? 0 : 0
       await buyShop({ kind: item.kind, id: item.id, ...(isEmpty ? { title: title.trim() } : {}) })
-      close(); feel.purchase()
+      // 승인된 순간 — 고리가 체크로 바뀌며 소리가 난다. 잠깐 보여 준 뒤 시트를 내린다
+      setBusy('done'); feel.purchase()
+      await new Promise((r) => setTimeout(r, 460))
+      close()
       onDone?.()
       if (item.kind === 'book') {
         const next = takeAfterBook()
@@ -60,7 +64,7 @@ export default function BuySheet({ item, close, onDone }) {
             <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
           </Slab>
           <Slab label={lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'} face="var(--c-FDB660,#FDB660)" edge="var(--c-D98C34,#D98C34)" base="var(--c-E9A04B,#E9A04B)" depth={5} radius={16} onPress={busy ? undefined : buy} style={{ width: u(180), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C77B26,#C77B26)', 4.5) }}>{lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'}</span>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C77B26,#C77B26)', 4.5) }}>{busy === 'done' ? <DoneCheck /> : busy ? <Spin /> : lack ? '보석 충전하기' : isEmpty ? '만들기' : '구매하기'}</span>
           </Slab>
         </div>
       )}>

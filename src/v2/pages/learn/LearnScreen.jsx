@@ -25,6 +25,8 @@ import { getMyBooks } from '../../api/books'
 import { QuizSheet } from '../settings/SettingSheets'
 import { FeelToggles } from '../settings/SettingsPage'
 import { GuideSlide, InfoSlide, guideCta } from './Slides'
+import { RoomCtx } from './fx'
+import { Spin } from '../common/Spin'
 import { McQuestion, MatchQuestion, SpellQuestion, SentenceQuestion, Keypad, KanaKeypad } from './Questions'
 import { DUMMY_NEW, DUMMY_REVIEW } from './dummy'
 import { completeStudy, getNewCandidates, recordAnswer, recordsFlushed, startStudy } from '../../api/study'
@@ -121,13 +123,13 @@ function feedback(q, r) {
 
 const ok = (fb) => (fb.good ? ['var(--c-B9DAAE,#B9DAAE)', 'var(--c-D6EBCF,#D6EBCF)', 'var(--c-3F7F35,#3F7F35)'] : ['var(--c-EBCF8F,#EBCF8F)', 'var(--c-F3E3BE,#F3E3BE)', 'var(--c-A0631C,#A0631C)'])
 
-/** 채점 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이로 비워 두고, 채점 뒤 말풍선만 뜬다 */
+/** 채점 피드백 자리 — 문제와 버튼 사이에 늘 같은 높이. 말풍선이 더 크면 문제 아래쪽을 살짝 덮으며 뜬다(문제 자리를 넓게 쓰려고) */
 function FeedbackZone({ fb }) {
   return (
-    <div className="relative mx-auto shrink-0" style={{ width: COL, height: u(104) }}>
+    <div className="relative mx-auto shrink-0" style={{ width: COL, height: u(60) }}>
       <AnimatePresence>
         {fb && (
-          <motion.div key={fb.good ? 'g' : 'b'} className="absolute" style={{ left: u(112), right: 0, bottom: u(8), transformOrigin: '0% 100%' }}
+          <motion.div key={fb.good ? 'g' : 'b'} className="pointer-events-none absolute" style={{ left: u(112), right: 0, bottom: u(8), transformOrigin: '0% 100%' }}
             initial={{ opacity: 0, scale: 0.7, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }}
             transition={{ delay: 0.16, type: 'spring', damping: 15, stiffness: 330 }}>
             <div className="relative hv-body" style={{ padding: `${u(10)} ${u(14)}`, borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.8)} solid ${ok(fb)[0]}`, boxShadow: `0 ${u(3)} 0 ${ok(fb)[1]}`, fontSize: u(13.5), lineHeight: 1.45, color: INK }}>
@@ -201,7 +203,7 @@ function HintBuySheet({ close, gems, onBuy }) {
           </Slab>
           <Slab label="보석 3개로 사기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={16}
             onPress={async () => { if (busy) return; setBusy(true); try { await onBuy() } finally { setBusy(false) } }} style={{ width: u(190), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>보석 3개로 사기</span>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{busy ? <Spin /> : '보석 3개로 사기'}</span>
           </Slab>
         </div>
       )}>
@@ -245,13 +247,13 @@ function ComboSaveSheet({ n, owned: initOwned, onSave, onGiveUp, openBuy, toast 
 }
 
 /** 주황 주 버튼 — 꺼져 있어도 눌리면(onPress) 안내를 띄울 수 있게 늘 누를 수 있다 */
-function MainSlab({ label, on, onPress, width }) {
+function MainSlab({ label, on, onPress, width, busy }) {
   const T = on
     ? { face: 'var(--c-FD9F76,#FD9F76)', edge: 'var(--c-D17552,#D17552)', base: 'var(--c-E98660,#E98660)' }
     : { face: 'var(--c-EAE1D5,#EAE1D5)', edge: 'var(--c-D3C5B3,#D3C5B3)', base: 'var(--c-DDD0BF,#DDD0BF)' }
   return (
     <Slab label={label} face={T.face} edge={T.edge} base={T.base} depth={on ? 5 : 3} radius={16} onPress={onPress} style={{ width: u(width), height: u(52) }}>
-      <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...(on ? outlined('var(--c-C9663F,#C9663F)', 4) : { color: 'var(--c-B3A497,#B3A497)' }) }}>{label}</span>
+      <span className="flex h-full items-center justify-center" style={{ fontSize: u(19), ...(on ? outlined('var(--c-C9663F,#C9663F)', 4) : { color: 'var(--c-B3A497,#B3A497)' }) }}>{busy ? <Spin /> : label}</span>
     </Slab>
   )
 }
@@ -274,7 +276,7 @@ function ItemBuySheet({ name, icon, price, gems: initGems, close, onCharge, onBo
           <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>
             <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>취소</span>
           </Slab>
-          <MainSlab label="구매하기" on={ok} onPress={buy} width={190} />
+          <MainSlab label="구매하기" on={ok} onPress={buy} width={190} busy={busy} />
         </div>
       )}>
       <div className="flex flex-col items-center" style={{ padding: `${u(6)} 0 ${u(8)}` }}>
@@ -479,28 +481,24 @@ function PickWords({ data, onStart, onClose }) {
  * 문제가 남은 높이보다 크면 통째로 줄여(transform scale) 한 화면에 다 들어오게 한다 — 스크롤 없이.
  * 줄이는 비율은 슬라이드마다 처음 한 번 정하고, 내용이 커지면(조각을 놓아도 높이는 고정이라 드묾) 다시 잰다.
  */
-function FitBox({ children }) {
-  const outer = useRef(null)
-  const [k, setK] = useState(1)
-  const [h, setH] = useState(null)
-  const need = useRef(0)
-  const fit = async () => {
-    const area = marked('data-fit-area:true')
-    const [o, a] = await Promise.all([rectOf(outer.current), rectOf(area)])
-    if (!o || !a || !need.current) return
-    // 남은 높이 = 영역 높이 - 이 상자 위쪽까지 - 슬라이드 아래 여백(u(8)). 넘어오는 중(확대·이동)에 재면 어긋나므로 위쪽은 u(30) 으로 안다
-    const avail = a.height - unitPx() * 38 - 2
-    const nk = need.current > avail && avail > 0 ? Math.max(0.5, avail / need.current) : 1
-    setK(nk)
-    setH(nk < 1 ? need.current * nk : null)
-  }
+function FitBox({ children, areaH }) {
+  const [need, setNeed] = useState(0)
+  const fit = useRef({ area: 0, k: 1 })
+  if (fit.current.area !== areaH) fit.current = { area: areaH, k: 1 }
+  const avail = areaH ? areaH - unitPx() * (SLIDE_TOP + 8) - 2 : 0
+  if (avail > 0 && need * fit.current.k > avail + 1) fit.current.k = Math.max(0.5, avail / need)
+  const k = fit.current.k
+  // 줄일 때는 그만큼 넓게 그린 뒤 줄인다 — 좌우 폭은 늘 아래 버튼 줄과 같게 꽉 찬다
   return (
-    <div ref={outer} className="relative w-full" style={{ height: h ?? 'auto' }}>
-      <div className="w-full" onLayout={(e) => { need.current = e.nativeEvent.layout.height; fit() }}
-        style={{ ...(h ? { position: 'absolute', left: 0, right: 0, top: 0 } : null), transform: k < 1 ? `scale(${k})` : 'none', transformOrigin: 'top center' }}>{children}</div>
-    </div>
+    <RoomCtx.Provider value={avail > 0 ? avail / unitPx() : 999}>
+      <div className="relative w-full" style={{ height: k < 1 ? need * k : 'auto' }}>
+        <div onLayout={(e) => { const x = e.nativeEvent.layout.height; if (x && Math.abs(x - need) > 0.5) setNeed(x) }}
+          style={k < 1 ? { position: 'absolute', top: 0, left: `${(1 - 1 / k) * 50}%`, width: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: 'top center' } : { width: '100%' }}>{children}</div>
+      </div>
+    </RoomCtx.Provider>
   )
 }
+const SLIDE_TOP = 24 // 머리글과 문제 사이
 
 /** 이 문제를 맞히면 진행 숫자(n)가 오르는지 — 단어마다 한 번. 신규 학습은 '알고 있음' 또는 익히기 마지막 문제·복습에서 */
 const counts = (it) => it?.kind === 'q' && (it.role === 'main' || it.role === 'retry' || it.role === 'pretest' || (it.role === 'learn' && it.last))
@@ -770,9 +768,9 @@ export default function LearnScreen() {
       onBought={async () => {
         if (MOCK_ON) { onDone(); feel.purchase(); return }
         await buyShop({ kind: 'item', id: 'combo', qty: 1 })
-        feel.purchase()
         const it = await getItems().catch(() => null)
         if (it) setItems(it)
+        feel.purchase() // 시트가 닫히며 개수가 오르는 순간에 맞춘다
         onDone(it?.combo)
       }} />
   ), { title: '콤보 방패', bare: true })
@@ -987,7 +985,8 @@ export default function LearnScreen() {
   // 뒤로가기 — 푸는 중이면 '학습을 그만할까요?' 시트, 결과·준비 화면이면 바로 나간다
   useBackHandler(() => { if (phase === 'play') askLeave(); else leave() })
 
-  const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak }
+  const common = { ref: qref, q, graded, result, onReady: setReady, onSpeak: speak, autoSpeak, onTypo: () => ov.toast('키를 살짝 잘못 누른 것 같아요. 빈칸만 다시 눌러 보세요!') }
+  const [areaH, setAreaH] = useState(0) // 문제가 놓일 수 있는 높이
   const [covered, setCovered] = useState(false) // 먼저 떠올려 보기 — 보기를 가린 동안 모르겠어요·힌트 버튼 잠금
   // 개발 확인용 — 자동 풀이 스크립트가 지금 문제를 읽는다(빌드에는 들어가지 않음)
   if (import.meta.env.DEV && false) window.__hvLearn = { item, q, graded, phase }
@@ -1018,7 +1017,7 @@ export default function LearnScreen() {
       <Backdrop />
 
       {/* 위 고정 — 닫기 · 진행 · 더보기 */}
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(52)} ${u(23)} 0` }}>
+      <div className="relative z-[3] mx-auto w-full shrink-0" pe="box-none" style={{ maxWidth: u(560), padding: `max(${u(14)}, calc(var(--hv-sat, env(safe-area-inset-top)) + ${u(6)})) ${u(23)} 0` }}>
         <motion.div className="relative flex items-center justify-between" initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: 'easeOut' }}>
           <RoundBtn label="닫기" size={36} onPress={askLeave}><IcClose /></RoundBtn>
           <div className="relative flex items-center" style={{ height: u(32), padding: `0 ${u(14)}`, gap: u(4), borderRadius: u(16), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)` }}>
@@ -1040,14 +1039,15 @@ export default function LearnScreen() {
           initial={firstSlide ? { opacity: 0, y: 40 } : { opacity: 0, x: 28 }}
           animate={{ opacity: 1, x: 0, y: 0 }} exit={{ opacity: 0, x: -28, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
           transition={firstSlide ? { type: 'spring', damping: 20, stiffness: 200, delay: 0.3 } : { duration: 0.22, ease: [0, 0, 0.2, 1] }}>
-          <div data-fit-area className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-            <motion.div ref={slideRef} className="mx-auto flex w-full flex-1 flex-col" style={{ width: COL, padding: `${u(30)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
+          {/* 문제는 스크롤 없이 늘 한눈에(FitBox 가 맞춘다). 예문이 긴 단어 소개 카드만 넘치면 스크롤 */}
+          <div onLayout={(e) => setAreaH(e.nativeEvent.layout.height)} className={`relative flex min-h-0 flex-1 flex-col ${isQ ? '' : 'overflow-y-auto'}`} style={{ scrollbarWidth: 'none' }}>
+            <motion.div ref={slideRef} className="mx-auto flex w-full flex-1 flex-col" style={{ width: COL, padding: `${u(SLIDE_TOP)} 0 ${u(8)}`, transformOrigin: '50% 30%' }}
               initial={firstSlide ? { scale: 0.84 } : false} animate={{ scale: 1 }}
               transition={{ type: 'spring', damping: 13, stiffness: 150, delay: 0.3 }}>
               {item.kind === 'guide' && <GuideSlide g={item.g} data={item.data} />}
               {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
               {isQ && (
-                <FitBox>
+                <FitBox areaH={areaH}>
                   {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={(recall || !!optsRef.current.recall) && !q.pretest} onCover={setCovered} onUnknownNow={doUnknown} />}
                   {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
                   {q.type === 'spell' && <SpellQuestion {...common} />}

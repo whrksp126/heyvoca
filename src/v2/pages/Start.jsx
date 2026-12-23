@@ -7,6 +7,7 @@ import { loadStatus, prefetchV2 } from '../api/prefetch'
 import { preloadFeelNative } from '../lib/feel/nativePreload'
 import { checkSession } from '../lib/session'
 import { startScreen } from '../lib/restore'
+import { useOtaPhase } from '../../app/ota'
 
 const GRACE = 420 // 다 받은 뒤 넘어가기 전 대기
 const MIN_SHOW = 800 // 최소로 보여 주는 시간
@@ -16,6 +17,7 @@ export default function Start({ onPainted }) {
   const [st, setSt] = useState('check') // check | offline | out | in
   const [sound, setSound] = useState(false)
   const [data, setData] = useState(false)
+  const ota = useOtaPhase() // 새 버전 확인·받기 — 끝나야 들어간다
   const at = useRef(Date.now())
   const [, tick] = useState(0)
 
@@ -37,8 +39,8 @@ export default function Start({ onPainted }) {
   // 소리 — 홈에 들어가자마자 나게. 늦어도 6초 뒤엔 넘어간다
   useEffect(() => { const t = setTimeout(() => setSound(true), 6000); preloadFeelNative().finally(() => setSound(true)); return () => clearTimeout(t) }, [])
 
-  useEffect(() => { if (st === 'out') navigate('/login', { replace: true }) }, [st, navigate])
-  const ready = st === 'in' && sound && data
+  useEffect(() => { if (st === 'out' && ota === 'done') navigate('/login', { replace: true }) }, [st, ota, navigate])
+  const ready = st === 'in' && sound && data && ota === 'done'
   useEffect(() => {
     if (!ready) return undefined
     const t = setTimeout(() => {
@@ -49,8 +51,10 @@ export default function Start({ onPainted }) {
 
   const left = loadStatus()
   let message = '화면 준비 중'
-  if (st === 'check') message = '로그인 상태 확인 중'
+  if (ota === 'install') message = '새 버전으로 업데이트하는 중'
+  else if (st === 'check') message = '로그인 상태 확인 중'
   else if (st === 'offline') message = '인터넷 연결을 기다리는 중'
+  else if (ota === 'check' && (st === 'out' || data)) message = '새 버전 확인 중'
   else if (st === 'out') message = '로그인 화면으로 가는 중'
   else if (ready) message = '준비 완료'
   else if (!sound) message = '소리 준비 중'

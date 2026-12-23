@@ -50,7 +50,7 @@ function Full({ item, onClose }) {
   const leaving = useLeaving()
   const initial = item.options.from === 'bottom' ? { y: '100%' } : { x: '100%' }
   return (
-    <motion.div pe={leaving ? 'none' : undefined} initial={initial} animate={{ x: 0, y: 0 }} exit={{ ...initial, transition: { duration: 0.24, ease: [0.4, 0, 0.7, 0.2] } }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 overflow-hidden hv-root">
+    <motion.div pe={leaving ? 'none' : undefined} initial={initial} animate={{ x: 0, y: 0 }} exit={{ ...initial, transition: { duration: 0.24, ease: [0.4, 0, 0.7, 0.2] } }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 overflow-hidden hv-root" style={{ background: 'var(--hv-page)' }}>
       {render(item.content, onClose)}
     </motion.div>
   )

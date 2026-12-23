@@ -52,14 +52,16 @@ export const recognizeTextFromImage = async (imagePath: string, lang: OcrLang = 
 
     // 영단어 필터: 2자 이상의 알파벳 (단, 한 글자 허용 단어는 별도 화이트리스트)
     const SINGLE_LETTER_WHITELIST = new Set(['a', 'i', 'A', 'I']);
-    const WORD_RE = /^[A-Za-z]{2,}$/;
+    const WORD_RE = /^[A-Za-z]+(?:['’-][A-Za-z]+)*$/; // part-time, don't 도 한 단어로
 
     result.blocks.forEach((block) => {
       block.lines.forEach((line: TextLine) => {
         line.elements.forEach((element) => {
           const t = element.text;
-          const isLongWord = WORD_RE.test(t);
-          const isWhitelistedSingle = t.length === 1 && SINGLE_LETTER_WHITELIST.has(t);
+          // 'to,' '(job).' 처럼 붙어 온 문장부호는 떼고 판단한다 — 보내는 글자는 그대로(서버가 문장 끝을 알아보게)
+          const bare = t.replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '');
+          const isLongWord = bare.length >= 2 && WORD_RE.test(bare);
+          const isWhitelistedSingle = bare.length === 1 && SINGLE_LETTER_WHITELIST.has(bare);
           if (isLongWord || isWhitelistedSingle) {
             words.push({
               text: t,

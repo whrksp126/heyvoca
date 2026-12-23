@@ -16,7 +16,7 @@ const INFO = (w) => ({ id: id(), kind: 'info', w })
 export const GUIDES = {
   know: { art: 'know', title: '이 단어를 아시나요?', sub: () => `뜻을 보고 철자를 써 보세요.\n알면 바로 다음 단어로 넘어가요.`, cta: '확인해 볼게요' },
   sentence: { art: 'sentence', title: '실전 예문으로\n학습해 봐요', sub: () => '단어가 실제 문장에서\n어떻게 쓰이는지 맞혀 봐요.', cta: '시작하기' },
-  retry: { art: 'retry', title: '틀렸던 단어를\n다시 봐요', sub: (d) => `${d.n}개 단어를 맞힐 때까지 반복해요.\n지금 다시 보면 오래 기억나요!`, cta: '복습 시작' },
+  retry: { art: 'retry', title: (d) => `틀렸던 단어\n${d.n}개를 다시 봐요`, sub: () => '지금 다시 보면 오래 기억나요!', cta: '복습 시작' },
   combo: { art: 'combo', title: (d) => `${d.n}콤보 달성!`, sub: (d) => (d.n >= 10 ? '번개처럼 전부 맞혔어요!\n완벽한 집중력이에요.' : '번개처럼 빨라졌어요!\n이 기세 그대로 가 봐요.'), cta: '계속하기', celebrate: true },
   sentenceOnly: { art: 'sentence', title: '실전 예문\n학습', sub: (d) => `배운 단어 ${d.n}개로 문장을 완성해 봐요.\n문장 속에서 쓰임을 익혀요.`, cta: '시작하기' },
 }

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import usePress from '../../components/usePress'
 import { getArtUrl } from '../../components'
@@ -230,17 +231,15 @@ export function StatsCard({ weak, onPress }) {
 }
 
 /** 선물상자 + 남은 기간 */
-export function GiftBadge({ endsAt, onPress }) {
+export function GiftBadge({ src = gift, onPress }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 90 })
-  const ms = Math.max(0, new Date(endsAt) - Date.now())
-  const d = Math.floor(ms / 86400e3)
-  const h = Math.floor((ms % 86400e3) / 3600e3)
   return (
-    <button type="button" aria-label="선물" {...handlers} className="flex select-none touch-manipulation flex-col items-center transition-transform duration-[80ms]" style={{ transform: pressed ? 'scale(.9)' : 'none' }}>
-      <Img src={gift} w={42} />
-      <span className="whitespace-nowrap rounded-full" style={{ marginTop: u(4), padding: `${u(1)} ${u(6)}`, fontSize: u(10), lineHeight: 1.3, color: 'var(--c-B5585E,#B5585E)', background: 'var(--c-FFF7F4,#FFF7F4)', border: `${u(1.5)} solid var(--c-D9858B,#D9858B)` }}>
-        {d}일 {h}시간
+    <button type="button" aria-label="선물 받기" {...handlers} className="flex select-none touch-manipulation flex-col items-center transition-transform duration-[80ms]" style={{ transform: pressed ? 'scale(.9)' : 'none' }}>
+      <span className="relative flex items-center justify-center" style={{ width: u(58), height: u(52) }}>
+        <span aria-hidden className="absolute rounded-full" style={{ left: u(-6), right: u(-6), top: u(-9), bottom: u(-9), background: 'radial-gradient(circle, rgba(255,232,150,1) 0%, rgba(255,232,150,.55) 45%, rgba(255,236,170,0) 70%)' }} />
+        <motion.span className="relative block" animate={{ y: [0, -5, 0], rotate: [0, -7, 7, 0] }} transition={{ duration: 1.1, repeat: Infinity, repeatDelay: 0.5 }}><Img src={src} w={48} /></motion.span>
       </span>
+      <span className="whitespace-nowrap rounded-full" style={{ marginTop: u(3), padding: `${u(2)} ${u(8)}`, fontSize: u(11.5), lineHeight: 1.3, color: 'var(--c-B5585E,#B5585E)', background: 'var(--c-FFF7F4,#FFF7F4)', border: `${u(1.5)} solid var(--c-D9858B,#D9858B)` }}>선물 받기</span>
     </button>
   )
 }

@@ -40,12 +40,16 @@ function kindOf(el) {
   return ATOM.has(tag) ? 'atom' : 'el'
 }
 
-function flatten(children, out = []) {
-  Children.forEach(children, (c) => {
-    if (c === null || c === undefined || typeof c === 'boolean') return
-    if (isValidElement(c) && c.type === Fragment) flatten(c.props.children, out)
-    else out.push(c)
-  })
+/** 자식 펴기 — 이름(key)은 '적힌 자리'로 붙인다. 조건부 요소가 나타나거나 사라져도 뒤 형제가 새로 만들어지지 않게(웹 React 와 같은 규칙) */
+function flatten(children, out = [], at = '') {
+  if (Array.isArray(children)) { children.forEach((c, i) => flatten(c, out, `${at}.${i}`)); return out }
+  const c = children
+  if (c === null || c === undefined || typeof c === 'boolean') return out
+  if (isValidElement(c)) {
+    if (c.type === Fragment) flatten(c.props.children, out, `${at}f`)
+    else out.push(c.key === null ? cloneElement(c, { key: at || '.0' }) : c)
+  } else if (isStr(c)) out.push(c)
+  else Children.forEach(c, (x, i) => flatten(x, out, `${at}.${i}`))
   return out
 }
 const keyed = (c, i) => (isValidElement(c) && c.key === null ? cloneElement(c, { key: `.${i}` }) : c)
@@ -238,12 +242,12 @@ const JUST = { left: 'flex-start', start: 'flex-start', center: 'center', right:
 function layoutKids(kids, r, inh, simple) {
   const d = r.display
   if (d === 'flex' || d === 'inline-flex') {
-    const out = []; let run = []
+    const out = []; let run = [], n = 0
     const col = (r.inner.flexDirection || 'row').startsWith('column')
     const p = { ...inh, parent: col ? 'col' : 'row' }
-    const push = (k) => { if (run.length) { if (run.some((x) => String(x).trim())) out.push(<TextRun key={`t${k}`} list={run} inh={p} ellipsis={r.ellipsis} />); run = [] } }
-    kids.forEach((c, i) => { if (isStr(c)) run.push(c); else { push(i); out.push(keyed(c, i)) } })
-    push('e')
+    const push = () => { if (run.length) { if (run.some((x) => String(x).trim())) out.push(<TextRun key={`t${n}`} list={run} inh={p} ellipsis={r.ellipsis} />); n += 1; run = [] } }
+    kids.forEach((c, i) => { if (isStr(c)) run.push(c); else { push(); out.push(keyed(c, i)) } })
+    push()
     return { node: out, inh: p }
   }
   if (d === 'grid' && r.cols) {
@@ -259,15 +263,16 @@ function layoutKids(kids, r, inh, simple) {
     return { node, inh: { ...inh, parent: 'col' }, grid: true }
   }
   // 블록 — 이어진 글자·글줄 요소를 한 덩어리로
-  const out = []; let run = [], atom = false, text = false
+  const out = []; let run = [], atom = false, text = false, n = 0
   const p = { ...inh, parent: 'block' }
   let onlyText = null
   // span 안에 컴포넌트 하나만 있는 것 — 웹에서는 글줄이라 부모 글자의 줄 높이만큼 자리를 차지한다
   if (r.inlineTag && kids.length === 1 && isValidElement(kids[0]) && !kids[0].type.__tag && !kids[0].type.$$typeof) {
     return { node: <View style={{ minHeight: typeof inh.lh === 'number' ? inh.size * inh.lh : inh.lh.px, justifyContent: 'center', alignItems: JUST[inh.align] || 'flex-start' }}><InhCtx.Provider value={{ ...inh, parent: 'row' }}>{keyed(kids[0], 0)}</InhCtx.Provider></View>, inh: p }
   }
-  const push = (k) => {
+  const push = () => {
     if (!run.length) return
+    const k = n; n += 1 // 덩어리 순번 — 사이에 다른 요소가 나타나도 같은 이름
     const list = run.map((c, i) => keyed(c, i)); const had = text, at = atom
     run = []; text = false; atom = false
     if (!had) {
@@ -283,9 +288,9 @@ function layoutKids(kids, r, inh, simple) {
   kids.forEach((c, i) => {
     if (isStr(c)) { run.push(c); if (String(c).trim()) text = true; return }
     const k = kindOf(c)
-    if (k === 'el') { push(i); out.push(keyed(c, i)) } else { run.push(c); if (k === 'text') text = true; else atom = true }
+    if (k === 'el') { push(); out.push(keyed(c, i)) } else { run.push(c); if (k === 'text') text = true; else atom = true }
   })
-  push('e')
+  push()
   if (simple && out.length === 1 && onlyText) return { leaf: onlyText.list, inh: p }
   return { node: out, inh: p }
 }
@@ -389,15 +394,17 @@ function draw({ r, props, tag, env, setRef, keep, anim, measure, drop }) {
     )
   }
 
-  const C = press ? (anim ? APress : Pressable) : anim ? AView : View
-  const pr = press ? { ...handlers, unstable_pressDelay: 0, pressRetentionOffset: 12, hitSlop: props.hitSlop } : null
+  // 버튼은 꺼져도(disabled) 같은 부품으로 둔다 — 부품이 바뀌면 안의 그림·도장이 새로 만들어져 연출이 다시 돈다
+  const btn = press || (tag === 'button' && !raw)
+  const C = btn ? (anim ? APress : Pressable) : anim ? AView : View
+  const pr = btn ? { ...(press ? handlers : { disabled: true }), unstable_pressDelay: 0, pressRetentionOffset: 12, hitSlop: props.hitSlop } : null
   if (outS.length) {
     const box = { ...inner }
     const fill = { flexGrow: 1, flexShrink: 1 }
     return (
       <C {...base} {...pr} style={[outer, anim]}>
         {outS.map((s, i) => <OutShadow key={i} s={s} rad={rad} fill={inner.backgroundColor} />).reverse()}
-        <View style={[box, fill]} pointerEvents={press ? 'box-none' : undefined}>{content}</View>
+        <View style={[box, fill]} pointerEvents={btn ? 'box-none' : undefined}>{content}</View>
       </C>
     )
   }

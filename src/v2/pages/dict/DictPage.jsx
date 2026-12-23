@@ -520,7 +520,7 @@ export default function DictPage({ close, initialWord = '' }) {
   }
 
   return (
-    <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
+    <div className="absolute inset-0 flex flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>{/* 높이는 시트를 그대로 따라간다 — 키보드가 오르내릴 때 늦게 따라가며 뒤가 비치지 않게 */}
       <Backdrop />
       {/* 머리글 */}
       <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: u(560), padding: `${padTop(56)} ${u(23)} 0` }}>

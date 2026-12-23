@@ -29,7 +29,8 @@ export const feel = {
   gemFly: () => { sfx.gemFly() },
   orbArrive: () => { sfx.orbArrive() },
   guide: () => { sfx.guide() },
-  toggle: (on) => { if (on) sfx.toggleOn(); else sfx.toggleOff(); vibe.tap() },
+  // 설정의 켜기·끄기 — 켠 것만 반응한다. 효과음: 소리(+진동), 배경음: 음악만(+진동), 진동: 진동만.
+  toggle: (on, kind) => { if (kind === 'vibe') { if (on) vibe.stamp(); return } if (kind !== 'music') { if (on) sfx.toggleOn(); else sfx.toggleOff() } vibe.tap() },
   water: () => { sfx.water(); vibe.tap() },
   giftOpen: () => { sfx.giftOpen(); vibe.reward() },
   purchase: () => { sfx.purchase(); vibe.reward() },

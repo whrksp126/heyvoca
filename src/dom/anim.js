@@ -1,7 +1,7 @@
 // framer-motion 과 같은 뜻의 애니메이션(초기값·목표·키프레임·스프링·지연·반복·퇴장)과 CSS transition 을
 // reanimated(UI 스레드)로 돌린다.
 import { useContext, useEffect, useRef } from 'react'
-import { Easing, cancelAnimation, makeMutable, useAnimatedStyle, useReducedMotion, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated'
+import { Easing, cancelAnimation, makeMutable, useAnimatedStyle, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated'
 import { evalLen } from './css'
 import { PresenceCtx } from './presence'
 
@@ -142,7 +142,6 @@ function pair(...sets) {
  */
 export function useMotion({ initial, animate, exit, transition, onAnimationComplete, statics }, env) {
   const pres = useContext(PresenceCtx)
-  const still = useReducedMotion()
   const st = useRef(null)
   const A = flat(animate, env), S = flat(statics, env), X = flat(exit, env), I0 = initial ? flat(initial, env) : {}
   pair(A, S, X, I0)
@@ -171,7 +170,6 @@ export function useMotion({ initial, animate, exit, transition, onAnimationCompl
     for (const k of Object.keys(target)) {
       if (!m[k]) continue
       if (only && JSON.stringify(only[k]) === JSON.stringify(target[k])) continue
-      if (still && k !== 'opacity') { m[k].value = last(target[k]); continue }
       const { anim, ms } = make(target[k], m[k].value, tr, k)
       m[k].value = anim
       total = Math.max(total, ms)

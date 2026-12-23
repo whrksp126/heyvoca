@@ -1,14 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useOverlay } from '../../overlay'
 import SettingsPage from '../settings/SettingsPage'
 import ShopPage from '../shop/ShopPage'
 import ProfilePage from '../profile/ProfilePage'
 import DictPage from '../dict/DictPage'
 import StatsPage from '../stats/StatsPage'
-import { useMe, useSettings } from '../../api'
-import StreakSheet from '../streak/StreakSheet'
+import { useMe, useSettings, invalidateQuery } from '../../api'
+import { openWeekGift } from '../../api/home'
+import { useBackHandler } from '../../lib/back'
+import StreakSheet, { GiftOpen, giftImg } from '../streak/StreakSheet'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
@@ -68,6 +70,17 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
     const t = setTimeout(() => { feel.shield(); playShieldFx('streak', '보호권이 불꽃을 지켰어요!') }, 700)
     return () => clearTimeout(t)
   }, [home?.streak?.farm?.days]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 받을 선물 — 선물 날(수·금·일)에 학습을 마치면 로고 오른쪽에 상자가 나타난다. 누르면 그 자리에서 연다
+  const giftIdx = (h.streak?.farm?.days || []).findIndex((d) => d.gift?.state === 'ready')
+  const [opening, setOpening] = useState(null) // { idx, reward }
+  const giftBusy = useRef(false)
+  const openGift = async () => {
+    if (giftBusy.current) return
+    giftBusy.current = true
+    try { const r = await openWeekGift(giftIdx); setOpening({ idx: giftIdx, reward: r.reward }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
+  }
+  const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
+  useBackHandler(closeGift, !!opening)
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
   const reviewReady = h.review_ready !== false
   // 설정 '실전 예문 학습'을 끄면 홈의 동그란 버튼을 숨긴다
@@ -129,10 +142,10 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         {/* 로고 영역 — 남는 세로 공간 */}
         {/* 화면이 짧으면 로고만 줄어든다 — 홈은 스크롤 없이 한 화면 */}
         <div className="relative flex min-h-0 w-full flex-1 items-center justify-center" style={{ width: u(356) }}>
-          {h.gift?.ends_at && (
-            <div className="absolute" style={{ top: u(10), right: u(8) }}>
-              <GiftBadge endsAt={h.gift.ends_at} onPress={openStreak} />
-            </div>
+          {giftIdx >= 0 && !opening && (
+            <motion.div className="absolute z-[2]" style={{ top: u(4), right: 0 }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', damping: 10, stiffness: 260 }}>
+              <GiftBadge src={giftImg(giftIdx)} onPress={openGift} />
+            </motion.div>
           )}
           <div className="relative flex h-full max-h-full items-center justify-center" style={{ width: u(222), maxHeight: u(300), paddingTop: u(14), paddingBottom: u(10) }}>
             <motion.img
@@ -157,6 +170,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
           <BigButton label="신규 단어 학습" icon={book} iconW={46} tone="mint" fontSize={23} onPress={study('plant')} />
         </div>
       </div>
+      <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} onClose={closeGift} />}</AnimatePresence>
     </div>
   )
 }

@@ -16,7 +16,6 @@ import c6 from '../../assets/hv/streak/crop6.webp'
 import c7 from '../../assets/hv/streak/crop7.webp'
 import canIdle from '../../assets/hv/streak/can_idle.webp'
 import canPour from '../../assets/hv/streak/can_pour.webp'
-import stream from '../../assets/hv/streak/stream.webp'
 import splash1 from '../../assets/hv/streak/splash1.webp'
 import splash2 from '../../assets/hv/streak/splash2.webp'
 import growBurst from '../../assets/hv/streak/grow_burst.webp'
@@ -146,12 +145,33 @@ function Flip({ frames, ms = 140, style }) {
  * 물 주기 — 물뿌리개가 위에서 날아와 기울어 물을 주고(물줄기·물튀김 프레임), 그동안 농작물이
  * from 단계 → stage 단계로 자라며(성장 테 터짐), 물뿌리개는 다시 날아간다. 약 2.6초.
  */
+/** 물 주기 장면의 때(ms) — 소리·숫자(Result 의 FarmWater)도 같이 쓴다 */
+export const WATER_AT = { pour: 640, grow: 1550, out: 2400 }
+
+// 물방울 — 주둥이 구멍들(x, y)에서 나와 왼쪽으로 살짝 뻗었다가 흙으로 떨어진다. to: 떨어지는 자리(주둥이 기준 가로)
+const NOZZLE = { x: 24, y: 57 }
+const DROPS = [[-4, -4, -20], [0, 4, 4], [-3, 2, -8], [1, 7, 14], [-4, -1, -26], [0, 6, 10], [-2, 3, -2], [-4, -3, -14], [1, 8, 20], [-3, 0, -5]]
+  .map(([x, y, to], i) => ({ x, y, to, delay: ((i * 7) % 10) * 0.052, size: 8 + (i % 3) }))
+function Drop({ x, y, to, delay, size, fall }) {
+  const x0 = NOZZLE.x + x, y0 = NOZZLE.y + y
+  const t = { duration: 0.52, delay, repeat: Infinity }
+  return (
+    <motion.span className="absolute" style={{ left: u(-size / 2), top: 0, width: u(size), height: u(size * 1.35) }} initial={{ x: u(x0), y: u(y0), scale: 0.4, opacity: 0 }}
+      animate={{ x: [u(x0), u(x0 - 7 + to * 0.35), u(x0 + to)], y: [u(y0), u(y0 + 14), u(NOZZLE.y + fall)], scale: [0.4, 1, 1], opacity: [0, 1, 1, 0] }}
+      transition={{ ...t, times: [0, 0.32, 1], ease: ['easeOut', 'easeIn'], opacity: { ...t, times: [0, 0.12, 0.88, 1], ease: 'linear' } }}>
+      <svg viewBox="0 0 20 27" style={{ width: u(size), height: u(size * 1.35) }}>
+        <path d="M10 1.8 C13 8 18 12.5 18 17.4 A8 8 0 0 1 2 17.4 C2 12.5 7 8 10 1.8 Z" fill="var(--c-BFE3FB,#BFE3FB)" stroke="var(--c-2F86BE,#2F86BE)" strokeWidth="2.6" strokeLinejoin="round" />
+      </svg>
+    </motion.span>
+  )
+}
+
 export function WaterScene({ from = 0, stage = 0 }) {
   // 0 등장 → 1 붓기 → 2 자람 → 3 퇴장
   const [step, setStep] = useState(0)
   const [shown, setShown] = useState(from)
   useEffect(() => {
-    const ts = [setTimeout(() => setStep(1), 520), setTimeout(() => { setShown(stage); setStep(2) }, 1350), setTimeout(() => setStep(3), 2150)]
+    const ts = [setTimeout(() => setStep(1), WATER_AT.pour), setTimeout(() => { setShown(stage); setStep(2) }, WATER_AT.grow), setTimeout(() => setStep(3), WATER_AT.out)]
     return () => ts.forEach(clearTimeout)
   }, [stage])
   const W = 330, BED_W = 250, bedL = (W - BED_W) / 2, BED_T = 136
@@ -184,24 +204,17 @@ export function WaterScene({ from = 0, stage = 0 }) {
           <Flip frames={[{ src: splash1, w: 46 }, { src: splash2, w: 62 }]} ms={150} />
         </div>
       )}
-      {/* 물줄기 — 주둥이 아래로 떨어지는 물방울(두 장을 겹쳐 아래로 흘려 끊김 없이) */}
-      <AnimatePresence>
-        {pouring && (
-          <motion.div key="stream" className="absolute overflow-hidden" style={{ left: u(cropX - 26), top: u(soil - 96), width: u(52), height: u(72) }}
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
-            {[0, 1].map((k) => (
-              <motion.img key={k} src={stream} alt="" draggable={false} className="pointer-events-none absolute left-0 select-none" style={{ width: u(52) }}
-                initial={{ y: u(-62 + k * 62) }} animate={{ y: [u(-62 + k * 62), u(k * 62)] }} transition={{ duration: 0.45, ease: 'linear', repeat: Infinity }} />
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {/* 물뿌리개 — 오른쪽 위에서 날아와 주둥이를 농작물 위로 */}
-      <motion.div className="absolute" style={{ left: u(cropX - 28), top: u(soil - 150), width: u(104), height: u(84) }}
+      {/* 물뿌리개 — 오른쪽 위에서 한 번 날아와 멈춘 뒤 기울여 붓는다. 물방울은 같은 상자 안 주둥이에서 나온다 */}
+      <motion.div className="absolute" style={{ left: u(cropX - 22), top: u(soil - 156), width: u(108), height: u(87) }}
         initial={{ x: u(140), y: u(-90), rotate: 18, opacity: 0 }}
-        animate={step === 3 ? { x: u(150), y: u(-100), rotate: 20, opacity: 0 } : { x: 0, y: step === 0 ? 0 : [0, -2, 0], rotate: 0, opacity: 1 }}
-        transition={step === 3 ? { duration: 0.45, ease: 'easeIn' } : step === 0 ? { type: 'spring', damping: 14, stiffness: 160 } : { duration: 0.6, repeat: Infinity }}>
-        <img src={pouring ? canPour : canIdle} alt="" draggable={false} className="pointer-events-none absolute left-0 top-0 select-none" style={{ width: u(pouring ? 108 : 100) }} />
+        animate={step === 3 ? { x: u(150), y: u(-100), rotate: 20, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
+        transition={step === 3 ? { duration: 0.45, delay: 0.18, ease: 'easeIn' } : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+        <motion.span aria-hidden className="absolute" style={{ left: 0, top: 0, width: 0, height: 0 }} initial={{ opacity: 0 }} animate={{ opacity: pouring ? 1 : 0 }} transition={{ duration: 0.14 }}>
+          {step > 0 && DROPS.map((d, i) => <Drop key={i} {...d} fall={156 - 57 - 4} />)}
+        </motion.span>
+        <motion.div className="absolute inset-0" style={{ transformOrigin: '60% 60%' }} initial={{ rotate: 0 }} animate={{ rotate: pouring ? [0, -9, -6] : 0 }} transition={{ duration: 0.3 }}>
+          <img src={pouring ? canPour : canIdle} alt="" draggable={false} className="pointer-events-none absolute left-0 top-0 select-none" style={{ width: u(pouring ? 108 : 100) }} />
+        </motion.div>
       </motion.div>
     </div>
   )
