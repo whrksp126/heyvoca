@@ -2,6 +2,8 @@
 // 단어 모양은 서버(services/v2/learn_words.py)와 같다:
 //   { id, word, reading?, ipa, pos, meaning, language, distractors?, ex: { en, ko, enChunks, koChunks, enExtra, koExtra } }
 
+import { scenario } from '../../api/mock'
+
 const W = {
   happy: { word: 'happy', ipa: '/ˈhæpi/', pos: '형용사', meaning: '행복한, 기쁜',
     ex: { en: 'I am happy to see you.', ko: '너를 만나서 행복해.', enChunks: ['I am happy', 'to see', 'you.'], koChunks: ['너를', '만나서', '행복해.'], enExtra: ['sad'], koExtra: ['슬퍼.'] } },
@@ -47,7 +49,28 @@ export const WORDS = W
 
 const pick = (keys) => keys.map((k) => W[k])
 // 단어 학습 10개 · 신규 단어 5개(더미)
-export const DUMMY_REVIEW = pick(['happy', 'family', 'window', 'kitchen', 'weather', 'apple', 'early', 'answer', 'travel', 'remember'])
+
+// '오래 쓴 사용자' 더미(스토어 캡처) — 보기 뜻까지 고정. 첫 문제는 뜻 고르기, 둘째는 철자 쓰기가 된다.
+const v = (word, ipa, pos, meaning, distractors) => ({ id: word, word, ipa, pos, meaning, distractors, language: 'en' })
+const j = (word, reading, pos, meaning, distractors) => ({ id: word, word, reading, ipa: '', pos, meaning, distractors, language: 'ja' })
+const VETERAN_REVIEW = [
+  v('reluctant', '/rɪˈlʌktənt/', '형용사', '꺼리는, 마지못한', ['믿을 만한', '적극적인', '관련 있는']),
+  v('environment', '/ɪnˈvaɪrənmənt/', '명사', '환경', ['장비', '정부', '실험']),
+  v('achieve', '/əˈtʃiːv/', '동사', '성취하다', []), v('budget', '/ˈbʌdʒɪt/', '명사', '예산', []),
+  v('flexible', '/ˈfleksəbl/', '형용사', '유연한', []), v('candidate', '/ˈkændɪdət/', '명사', '후보자', []),
+  v('negotiate', '/nɪˈɡoʊʃieɪt/', '동사', '협상하다', []), v('crucial', '/ˈkruːʃl/', '형용사', '결정적인', []),
+  v('deadline', '/ˈdedlaɪn/', '명사', '마감 기한', []), v('evaluate', '/ɪˈvæljueɪt/', '동사', '평가하다', []),
+  v('resilience', '/rɪˈzɪliəns/', '명사', '회복력', []), v('anticipate', '/ænˈtɪsɪpeɪt/', '동사', '예상하다', []),
+]
+const VETERAN_REVIEW_JA = [
+  j('約束', 'やくそく', '명사', '약속', ['예약', '규칙', '연습']),
+  j('経験', 'けいけん', '명사', '경험', ['실험', '시험', '경제']),
+  j('準備', 'じゅんび', '명사', '준비', []), j('説明', 'せつめい', '명사', '설명', []),
+  j('予定', 'よてい', '명사', '예정', []), j('連絡', 'れんらく', '명사', '연락', []),
+  j('必要', 'ひつよう', '명사', '필요', []), j('複雑', 'ふくざつ', '명사', '복잡', []),
+]
+export const DUMMY_REVIEW = scenario() === 'veteran' ? VETERAN_REVIEW : scenario() === 'veteran-ja' ? VETERAN_REVIEW_JA
+  : pick(['happy', 'family', 'window', 'kitchen', 'weather', 'apple', 'early', 'answer', 'travel', 'remember'])
 export const DUMMY_NEW = pick(['decide', 'invite', 'library', 'hungry', 'carry'])
 // 사지선다 보기용 다른 단어
 export const DUMMY_POOL = Object.values(W)

@@ -1,8 +1,12 @@
 // 더미 데이터 모드 — 로그인·백엔드 없이 v2 화면을 띄운다(화면 점검용).
 // 기본은 실제 백엔드. 더미로 보려면 /v2?mock=default|empty|cleared|streak (sessionStorage 에 기억),
 // 다시 실제로: /v2?mock=off. 또는 VITE_V2_MOCK=1 로 띄우면 항상 더미.
+// VITE_V2_MOCK(앱은 HV_MOCK)=veteran | veteran-ja 는 '오래 쓴 사용자' 더미(mock.veteran.js).
 
 import { WEEK, SESSIONS, WEAK, MASTERED, STUDIED } from '../pages/stats/mock'
+import { VETERAN_STORE, veteranHome, veteranMe, veteranStats } from './mock.veteran'
+
+const ENV_SCENARIO = String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') ? import.meta.env.VITE_V2_MOCK : ''
 
 function mockFlag() {
   try {
@@ -14,13 +18,13 @@ function mockFlag() {
     return false
   }
 }
-export const MOCK_ON = import.meta.env.VITE_V2_MOCK === '1' || mockFlag()
+export const MOCK_ON = import.meta.env.VITE_V2_MOCK === '1' || !!ENV_SCENARIO || mockFlag()
 
-function scenario() {
+export function scenario() {
   try {
     const q = new URLSearchParams(window.location.search).get('mock')
     if (q) sessionStorage.setItem('hv2_mock', q)
-    return sessionStorage.getItem('hv2_mock') || 'default'
+    return sessionStorage.getItem('hv2_mock') || ENV_SCENARIO || 'default'
   } catch {
     return 'default'
   }
@@ -73,6 +77,7 @@ function home(s) {
     gift: { ends_at: inDays(21, 19) },          // 선물상자(이벤트) 마감 — 없으면 null
   }
   base.streak.farm = farmWeek(s === 'cleared')
+  if (s.startsWith('veteran')) return veteranHome(base)
   if (s === 'empty') return { ...base, today: { review_due: 0, review_done: 0, new_target: 0, new_done: 0, cleared: false }, streak: { ...base.streak, days: 0, week: [0, 0, 0, 0, 0, 0, 0] }, daily: { done: 0, target: 10 }, stats: { weak_count: 0 }, gift: null }
   if (s === 'cleared') return { ...base, today: { review_due: 6, review_done: 6, new_target: 5, new_done: 5, cleared: true }, streak: { ...base.streak, days: 7, studied_today: true }, daily: { done: 10, target: 10 } }
   if (s === 'streak') return { ...base, streak: { ...base.streak, days: 128, best: 128 } }
@@ -102,7 +107,12 @@ const store = {
   settings: { daily_new: 5, show_examples: true, notify: { study: true, marketing: false, has_device: false }, theme: 'cream', learning_lang: 'en', lab: { recall_first: false, multi_lang: false }, study: { new_order: 'random', quiz_dir: 'mix', quiz_listen: true, auto_speak: true, sentence: false } },
 }
 
-const me = () => ({
+const isVeteran = () => scenario().startsWith('veteran')
+if (ENV_SCENARIO) Object.assign(store, VETERAN_STORE, { owned: { ...VETERAN_STORE.owned } })
+if (ENV_SCENARIO === 'veteran-ja') { store.settings.learning_lang = 'ja'; store.settings.lab.multi_lang = true }
+
+const me = () => (isVeteran() ? veteranMe(baseMe()) : baseMe())
+const baseMe = () => ({
   user: { id: 'mock-user', nickname: store.nickname || '건이건건', profile_image: null, avatar: store.avatar, frame: store.frame, costume: store.costume || '' },
   gem_cnt: store.gems,
   level: { lv: 4, name: '꾸준 물주기', score: 30, next_threshold: 100, progress: 0.3 },
@@ -283,7 +293,7 @@ const relaunchClaim = () => {
 const V2 = {
   'GET /relaunch': relaunch,
   'POST /relaunch/claim': relaunchClaim,
-  'GET /stats': () => ({ week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, mastered: { ...MASTERED, more: false }, studied: { total: STUDIED.total, items: STUDIED.items, more: true } }),
+  'GET /stats': () => (isVeteran() ? veteranStats() : { week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, mastered: { ...MASTERED, more: false }, studied: { total: STUDIED.total, items: STUDIED.items, more: true } }),
   'GET /stats/studied': (p) => ({ items: STUDIED.all.slice((+p?.page || 0) * 10, (+p?.page || 0) * 10 + 10), more: false, total: STUDIED.total }),
   'GET /stats/mastered': () => ({ items: MASTERED.items, more: false, total: MASTERED.total }),
   'GET /items': () => ({ combo: store.owned.combo || 0, hint: store.owned.hint || 0, free_hint: store.freeHint ?? 3, gems: store.gems, streak: { current: +(new URLSearchParams(window.location.search).get('combo') || 3), status: 'ACTIVE', at_risk: null } }),
