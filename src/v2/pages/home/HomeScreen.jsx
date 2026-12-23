@@ -14,6 +14,7 @@ import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
+import { useRelaunchGift } from './RelaunchGift'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE, padTop, padBot } from './scale'
 import { MOCK_HOME } from './mock'
@@ -49,6 +50,7 @@ const pop = (i) => ({
  */
 export default function HomeScreen({ home, openSettingsOnMount = false, openOnMount = null }) {
   useNotifPrompt(!!(openOnMount || openSettingsOnMount))
+  const relaunchGift = useRelaunchGift(!!(openOnMount || openSettingsOnMount))
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
@@ -172,6 +174,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         </div>
       </div>
       <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} total={opening.total} onClose={closeGift} />}</AnimatePresence>
+      {relaunchGift}
     </div>
   )
 }

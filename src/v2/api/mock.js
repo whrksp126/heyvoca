@@ -270,7 +270,19 @@ const shopBuy = (p) => {
   return { gems: store.gems }
 }
 
+// 새 단장 선물 — /v2?mock=relaunch 로 보면 뜬다(받으면 새로고침 전까지 안 뜬다)
+const relaunch = () => {
+  const show = scenario() === 'relaunch' && !store.relaunchClaimed
+  return { show, gift_gem: 350, convert_gem: 18, shovel: 12, nutrient: 3, total: 368, gems: store.gems }
+}
+const relaunchClaim = () => {
+  if (!store.relaunchClaimed) { store.relaunchClaimed = true; store.gems += relaunch().total }
+  return { gems: store.gems, claimed: true }
+}
+
 const V2 = {
+  'GET /relaunch': relaunch,
+  'POST /relaunch/claim': relaunchClaim,
   'GET /stats': () => ({ week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, mastered: { ...MASTERED, more: false }, studied: { total: STUDIED.total, items: STUDIED.items, more: true } }),
   'GET /stats/studied': (p) => ({ items: STUDIED.all.slice((+p?.page || 0) * 10, (+p?.page || 0) * 10 + 10), more: false, total: STUDIED.total }),
   'GET /stats/mastered': () => ({ items: MASTERED.items, more: false, total: MASTERED.total }),
