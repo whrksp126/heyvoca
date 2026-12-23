@@ -90,7 +90,7 @@
 - 비교: hot-updater 1.2(전용 서버 규약·카탈로그가 필요해 노드 서버를 새로 띄워야 함) · CodePush 공개 서버(서비스 종료 뒤 관리가 약하고 Azure 저장소 기준) · expo-updates(Expo 모듈 전체를 들여와야 함).
 - 선택: **직접 만든 HeyOta**(Android HeyOta.kt · iOS HeyOta.swift 각 200줄 안쪽). 새 서버·새 키가 필요 없고, 바뀐 파일만 받는다.
 - 서버: heyvoca_back `/ota/check`, `/ota/file/<sha256>`(기존 읽기 키로 임시 주소). 저장: 버킷 heyvoca `ota/`.
-- 규칙: 받은 묶음은 다음 실행에 적용. 두 번 켜고도 5초를 못 버티면 직전 묶음/내장으로 자동 복귀. 앱 버전이 같고 빌드 번호가 묶음 이하일 때만 적용(새로 깐 앱이 옛 화면으로 돌아가지 않게).
+- 규칙: 받은 묶음은 켤 때 바로 적용(빌드 36부터, 35는 다음 실행). 두 번 켜고도 5초를 못 버티면 직전 묶음/내장으로 자동 복귀. 앱 버전이 같고 빌드 번호가 묶음 이하일 때만 적용(새로 깐 앱이 옛 화면으로 돌아가지 않게).
 - 배포: `scripts/ota.sh dev` / 보기 `list` / 되돌리기 `use <id|builtin>`. 네이티브 코드를 고쳤으면 versionName 을 올려 스토어로.
 - 서명 키는 쓰지 않는다(HTTPS + 파일 해시 확인). 필요하면 나중에 키를 만들어 더한다.
 
@@ -102,3 +102,11 @@
 - 꾸미기: 선글라스를 코스튬으로, 얼굴마다 눈 높이(`avatars.js` HEAD.eye)
 - 고객지원 `pages/support`(서버 `/v2/support`, 어드민 '고객 문의'), 별점·리뷰 `support/review.js`
 - 남음: prod 배포 때 팀원용 마스킹 SQL 에 support_inquiry 추가
+
+## QA 2차 (2026-12-23, 빌드 36)
+- 근본 원인: `src/dom/box.js` 가 자식 이름(key)을 '남은 순서'로 붙여, 조건부 요소가 나타나면 뒤 형제가 새로 만들어져 등장 연출이 반복됐다(물뿌리개·결과 캐릭터). → '적힌 자리' 기준. 버튼은 꺼져도 Pressable 유지(도장 반복).
+- 움직임은 기기의 '동작 줄이기'를 따르지 않는다(Root 의 ReducedMotionConfig) — iOS 에서 보석·빛이 순간이동하던 원인으로 추정(기기 확인 전).
+- 외곽선 글자 그림자는 묶음 전체를 한 번만 옅게(dom/text.js). RN Text 의 textShadowColor 만 지우면 Android 기본 그림자가 남으니 offset·radius 도 지울 것.
+- OTA: 켤 때 확인(4초)→받기(25초)→바로 다시 열기. Android 는 앱 통째 재시작(화면만 새로 만들면 vision-camera 가 죽음), iOS 는 RCTTriggerReload.
+- iOS 말로 찾기: HeySpeech.swift 신설(빌드 36부터). 오타 기회: Questions.jsx slipOf(문제당 1회).
+- 문제 화면은 스크롤 없음(FitBox·RoomCtx), 홈 선물은 weekfarm 의 gift.state==='ready'.
