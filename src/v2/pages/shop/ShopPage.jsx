@@ -44,7 +44,7 @@ const EDGE = 'var(--c-CDB89C,#CDB89C)'
 const BASE = 'var(--c-EEDDC2,#EEDDC2)'
 const SUB = 'var(--c-8C7466,#8C7466)'
 
-// 아이템 카드 색 — 햄도쿠 상점 카드처럼 칸마다 연한 색 + 같은 계열 테두리
+// 아이템 카드 색 — 칸마다 연한 색 + 같은 계열 테두리
 const TONE = {
   yellow: { face: 'var(--c-FFF6DE,#FFF6DE)', edge: 'var(--c-EBCB86,#EBCB86)', base: 'var(--c-F3DDA9,#F3DDA9)', tag: 'var(--c-F0A43A,#F0A43A)' },
   mint: { face: 'var(--c-E7F6EE,#E7F6EE)', edge: 'var(--c-A9D6BC,#A9D6BC)', base: 'var(--c-C7E7D4,#C7E7D4)', tag: 'var(--c-55B07F,#55B07F)' },

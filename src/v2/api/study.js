@@ -1,4 +1,4 @@
-// /v2/study/* — 계약: design_refs/hamdoku/docs/v2_study_api.md
+// /v2/study/*
 import { v2Fetch } from './client'
 import { invalidateQuery } from './query'
 
