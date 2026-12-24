@@ -283,15 +283,22 @@ const shopBuy = (p) => {
 // 새 단장 선물 — /v2?mock=relaunch 로 보면 뜬다(받으면 새로고침 전까지 안 뜬다)
 const relaunch = () => {
   const show = scenario() === 'relaunch' && !store.relaunchClaimed
-  return { show, gift_gem: 350, convert_gem: 792, shovel: 572, nutrient: 110, total: 1142, gems: store.gems }
+  if (store.relaunchConverted) return { show, step: 'gift', gift_gem: 350, convert_gem: 0, shovel: 0, nutrient: 0, total: 350, gems: store.gems }
+  return { show, step: 'convert', gift_gem: 350, convert_gem: 792, shovel: 572, nutrient: 110, total: 1142, gems: store.gems }
+}
+const relaunchConvert = () => {
+  if (store.relaunchConverted) return { gems: store.gems, converted: true, convert_gem: 0 }
+  store.relaunchConverted = true; store.gems += 792
+  return { gems: store.gems, converted: true, convert_gem: 792 }
 }
 const relaunchClaim = () => {
-  if (!store.relaunchClaimed) { store.relaunchClaimed = true; store.gems += relaunch().total }
-  return { gems: store.gems, claimed: true }
+  if (!store.relaunchClaimed) { if (!store.relaunchConverted) relaunchConvert(); store.relaunchClaimed = true; store.gems += 350 }
+  return { gems: store.gems, claimed: true, gift_gem: 350 }
 }
 
 const V2 = {
   'GET /relaunch': relaunch,
+  'POST /relaunch/convert': relaunchConvert,
   'POST /relaunch/claim': relaunchClaim,
   'GET /stats': () => (isVeteran() ? veteranStats() : { week: WEEK, sessions: SESSIONS, weak: { ...WEAK, items: WEAK.items.slice(0, 10), more: true }, mastered: { ...MASTERED, more: false }, studied: { total: STUDIED.total, items: STUDIED.items, more: true } }),
   'GET /stats/studied': (p) => ({ items: STUDIED.all.slice((+p?.page || 0) * 10, (+p?.page || 0) * 10 + 10), more: false, total: STUDIED.total }),

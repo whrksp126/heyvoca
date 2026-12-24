@@ -1,3 +1,4 @@
+/* global localStorage */
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -49,8 +50,9 @@ const pop = (i) => ({
  * 헤더만 화면 폭을 따라 넓게(최대 530u) 펼쳐진다. 남는 세로 공간은 로고 영역이 가져간다.
  */
 export default function HomeScreen({ home, openSettingsOnMount = false, openOnMount = null }) {
-  useNotifPrompt(!!(openOnMount || openSettingsOnMount))
   const relaunchGift = useRelaunchGift(!!(openOnMount || openSettingsOnMount))
+  // 알림 권장 시트는 새단장 안내·아이템 바꾸기·보석 연출이 끝난 뒤에
+  useNotifPrompt(!!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers)
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
@@ -150,7 +152,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
               <GiftBadge onPress={relaunchGift.open} />
             </motion.div>
           )}
-          {!relaunchGift.badge && giftIdx >= 0 && !opening && (
+          {!relaunchGift.pending && giftIdx >= 0 && !opening && (
             <motion.div className="absolute z-[2]" style={{ top: u(4), right: 0 }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', damping: 10, stiffness: 260 }}>
               <GiftBadge src={giftImg(giftIdx)} onPress={openGift} />
             </motion.div>

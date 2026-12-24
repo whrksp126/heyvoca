@@ -1,3 +1,4 @@
+/* global localStorage */
 import { useEffect } from 'react'
 import { useOverlay } from '../../overlay'
 import { saveSettings } from '../../api'
@@ -57,10 +58,14 @@ export function useNotifPrompt(skip) {
     let alive = true; let t = null
     checkNotificationPermissionGranted().then((granted) => {
       if (!alive) return
-      try { localStorage.setItem(KEY, '1') } catch { /* noop */ }
-      if (granted === true && !dev) return
-      t = setTimeout(() => { if (alive) ov.openSheet(({ close }) => <NotifPromptSheet close={close} />, { title: '알림', bare: true }) }, 1100)
+      if (granted === true && !dev) { try { localStorage.setItem(KEY, '1') } catch { /* noop */ } return }
+      t = setTimeout(() => {
+        if (!alive) return
+        try { localStorage.setItem(KEY, '1') } catch { /* noop */ }
+        ov.openSheet(({ close }) => <NotifPromptSheet close={close} />, { title: '알림', bare: true })
+      }, 1100)
     })
     return () => { alive = false; if (t) clearTimeout(t) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    // skip 이 풀리면(새단장 안내·아이템 바꾸기가 끝나면) 그때 다시 본다
+  }, [skip]) // eslint-disable-line react-hooks/exhaustive-deps
 }
