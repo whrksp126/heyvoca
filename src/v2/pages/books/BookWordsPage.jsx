@@ -59,7 +59,10 @@ function WordRow({ w, last, right, dim }) {
     <div className="relative flex items-center" style={{ minHeight: u(50), padding: `${u(7)} ${u(14)} ${u(7)} ${u(16)}`, gap: u(10) }}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate" style={{ fontSize: u(16.5), lineHeight: 1.2, color: dim ? 'var(--c-9C8A7C,#9C8A7C)' : INK }}>{w.word}</span>
-        <span className="hv-body truncate" style={{ marginTop: u(2), fontSize: u(12.5), color: dim ? 'var(--c-B3A497,#B3A497)' : 'var(--c-6E5A4E,#6E5A4E)' }}>{w.meaning}</span>
+        <span className="flex min-w-0 items-center" style={{ marginTop: u(2), gap: u(8) }}>
+          {w.pos && <span className="hv-body shrink-0" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{w.pos}</span>}
+          <span className="hv-body min-w-0 truncate" style={{ fontSize: u(12.5), color: dim ? 'var(--c-B3A497,#B3A497)' : 'var(--c-6E5A4E,#6E5A4E)' }}>{w.meaning}</span>
+        </span>
       </div>
       {right}
       {!last && <span aria-hidden className="absolute bottom-0" style={{ left: u(16), right: u(14), height: u(1.2), background: LINE }} />}
