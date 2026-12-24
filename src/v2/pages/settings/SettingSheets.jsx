@@ -10,6 +10,7 @@ import { INK, Slab } from '../home/HomeParts'
 import { u } from '../home/scale'
 import { SheetFrame, Toggle, Choice } from '../common/Sheet'
 import { getIdleSetting, setIdleSetting, IDLE_MINS } from '../../lib/idleSetting'
+import { recallApply, setRecallApply } from '../../lib/recallSetting'
 import { logout, withdraw } from '../../api/auth'
 
 /*
@@ -71,11 +72,14 @@ export function DailyNewSheet({ close }) {
   )
 }
 
-function ToggleRow({ title, desc, on, onChange, last }) {
+function ToggleRow({ title, badge, desc, on, onChange, last }) {
   return (
     <div className="relative flex items-center" style={{ minHeight: u(60), padding: `${u(8)} ${u(4)}`, gap: u(12) }}>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span style={{ fontSize: u(16.5), color: INK }}>{title}</span>
+        <span className="flex items-center" style={{ gap: u(7) }}>
+          <span style={{ fontSize: u(16.5), color: INK }}>{title}</span>
+          {badge && <span className="hv-body" style={{ padding: `${u(1)} ${u(7)}`, borderRadius: u(9), background: 'var(--c-EAF3FB,#EAF3FB)', border: `${u(1.4)} solid var(--c-A9CBEF,#A9CBEF)`, fontSize: u(10.5), color: 'var(--c-2F6FB0,#2F6FB0)', fontWeight: 700 }}>{badge}</span>}
+        </span>
         {desc && <span className="hv-body" style={{ marginTop: u(2), fontSize: u(12.5), color: SUB }}>{desc}</span>}
       </span>
       <Toggle on={on} onChange={onChange} label={title} />
@@ -372,6 +376,9 @@ export function QuizSheet({ close, onChange }) {
   const save = (patch) => { onChange?.(patch.study); return save0(patch) }
   const q = st?.study || {}
   const cur = q.quiz_dir || 'mix'
+  // 실험실에서 켠 사람에게만 — 여기서 꺼도 실험실 스위치는 그대로다
+  const [, redraw] = useState(0)
+  const setRecall = (v) => { setRecallApply(v); redraw((n) => n + 1); save({ study: { recall_apply: v } }) }
   return (
     <SheetFrame title="문제 유형" close={close}>
       <div className="flex flex-col" style={{ gap: u(10) }}>
@@ -379,7 +386,8 @@ export function QuizSheet({ close, onChange }) {
       </div>
       <div style={{ marginTop: u(12) }}>
         <ToggleRow title="듣기 문제" on={q.quiz_listen !== false} onChange={(v) => save({ study: { quiz_listen: v } })} />
-        <ToggleRow title="문제 자동 읽기" on={q.auto_speak !== false} onChange={(v) => save({ study: { auto_speak: v } })} last />
+        <ToggleRow title="문제 자동 읽기" on={q.auto_speak !== false} onChange={(v) => save({ study: { auto_speak: v } })} last={!st?.lab?.recall_first} />
+        {!!st?.lab?.recall_first && <ToggleRow title="먼저 떠올려 보기" badge="베타" desc="단어 학습에서 보기 전에 답을 먼저 떠올려요" on={recallApply(st)} onChange={setRecall} last />}
       </div>
     </SheetFrame>
   )

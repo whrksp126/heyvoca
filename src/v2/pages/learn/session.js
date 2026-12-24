@@ -40,6 +40,15 @@ export function rebuildFrom(queue, from, words, opts) {
   })
 }
 
+/** 학습 중 '먼저 떠올려 보기'를 켜면 — from 번째부터 남은 카드 맞추기를 뜻 고르기·철자 한 문제씩으로 바꾼다 */
+export function dropMatch(queue, from, words, opts) {
+  const dp = dirPicker(opts)
+  return queue.flatMap((it, i) => {
+    if (i < from || it.kind !== 'q' || it.q.type !== 'match') return [it]
+    return it.q.pairs.map((w, k) => Q(k % 2 ? spellQ(w) : mcQ(w, words, 0, dp.next()), it.role))
+  })
+}
+
 const wrongWords = (r) => (r.items || []).filter((x) => !x.ok).map((x) => x.w)
 
 /** 틀린 단어 → 다시 풀 문제(유형은 원래 문제를 따르고, 카드 맞추기는 뜻 고르기로) */

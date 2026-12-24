@@ -19,7 +19,8 @@ import { APP_VERSION } from '../../../utils/appMeta'
 import { Platform } from 'react-native'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import gemIc from '../../assets/hv/profile/ic_gem.webp'
-import { newDirector, reviewDirector, sentenceDirector, rebuildFrom } from './session'
+import { newDirector, reviewDirector, sentenceDirector, rebuildFrom, dropMatch } from './session'
+import { recallApply } from '../../lib/recallSetting'
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
@@ -601,7 +602,8 @@ export default function LearnScreen() {
   const ov = useOverlay()
   const mode = params.get('mode') === 'plant' ? 'new' : params.get('mode') === 'sentence' ? 'sentence' : 'review'
   const me = useMe()
-  const recall = mode === 'review' && !!me.data?.lab?.recall_first // 먼저 떠올려 보기 — 단어 학습에만(새 단어·실전 예문 제외)
+  // 먼저 떠올려 보기 — 실험실에서 켰고(lab) 학습 설정에서 적용 중일 때, 단어 학습에만(새 단어·실전 예문 제외)
+  const labRecall = !!me.data?.lab?.recall_first
 
   const dirRef = useRef(null)
   const sidRef = useRef(null)
@@ -674,14 +676,14 @@ export default function LearnScreen() {
     setPhase('loading'); setReward(null); setAnswers([]); setStreak(0); setRun(0); runRef.current = 0; setComboFlash(null); setResult(null); setReady(false); setDoneN(0); setOrbs([]); doneIds.current = new Set()
     hintUsed.current = false; chainOk.current = {}; firstIdRef.current = null
     try {
-      try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: mode === 'review' && !!(st?.lab?.recall_first || recall) } } catch { optsRef.current = { recall } }
+      try { const st = await getSettings(); optsRef.current = { ...(st?.study || {}), recall: mode === 'review' && !!st?.lab?.recall_first && recallApply(st) } } catch { optsRef.current = { recall: mode === 'review' && labRecall && recallApply() } }
       if (import.meta.env.DEV && params.get('recall') === '1') optsRef.current.recall = true // 확인용: 먼저 떠올려 보기 켜기
       if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
       // 화면이 꺼진 사이 앱이 정리돼 다시 켜졌다면 — 하던 학습을 그 문제부터 이어 간다
       const snap = !force && !ids && !location.state?.focus && !location.state?.ids ? peekSnap(mode) : null
       if (snap && !(snap.uid && me.data?.id && snap.uid !== me.data.id)) {
         focusUsed.current = true
-        optsRef.current = { ...optsRef.current, ...(snap.opts || {}) }
+        optsRef.current = { ...optsRef.current, ...(snap.opts || {}), recall: optsRef.current.recall } // 적용 여부는 지금 설정
         wordsRef.current = snap.words
         const dir = makeDir(snap.words)
         dir.revive(snap.dir)
@@ -816,6 +818,13 @@ export default function LearnScreen() {
   const changeQuiz = (patch) => {
     if (!patch) return
     Object.assign(optsRef.current, patch)
+    if ('recall_apply' in patch) {
+      // 먼저 떠올려 보기 — 지금 문제는 그대로, 다음 문제부터
+      const on = mode === 'review' && patch.recall_apply
+      optsRef.current.recall = on
+      setSlides(({ queue: qs, pos: p }) => ({ queue: on ? dropMatch(qs, p + 1, dirRef.current.words, optsRef.current) : qs, pos: p }))
+      return
+    }
     if (!('quiz_dir' in patch) && !('quiz_listen' in patch)) { setSlides((x) => ({ ...x })); return }
     setSlides(({ queue: qs, pos: p }) => ({ queue: rebuildFrom(qs, result ? p + 1 : p, dirRef.current.words, optsRef.current), pos: p }))
     if (!result) { setReady(false); hintUsed.current = false }
@@ -877,10 +886,22 @@ export default function LearnScreen() {
   }, { title: '콤보 지키기', bare: true, dismissible: false }) }
 
   // 채점 확정 — 소리·진동·콤보·기록을 한곳에서. '아는지 확인'은 기록·콤보에 넣지 않는다.
+  // 오답이면 정답 단어를 한 번 들려준다(오답 효과음 뒤). '문제 자동 읽기'를 끄면 듣기 문제만
+  const wrongSayRef = useRef(null)
+  const stopWrongSay = () => clearTimeout(wrongSayRef.current)
+  useEffect(() => stopWrongSay, [])
+  const sayWrong = (w, listen) => {
+    if (!w || !(autoSpeak || listen)) return
+    stopWrongSay()
+    wrongSayRef.current = setTimeout(() => speak(w), 500)
+  }
   const settle = (r) => {
     if (!r) return
     const ok = r.kind === 'correct'
     if (q.type !== 'match') { if (ok) feel.correct(); else feel.wrong() }
+    if (q.type !== 'match') { if (!ok) sayWrong(q.type === 'sentence' ? q.key : q.word, q.dir === 'listen') }
+    // 카드 맞추기는 짝마다(onPair) — '모르겠어요'로 한꺼번에 열 때만 여기서 첫 단어
+    else if (r.kind === 'unknown') { const i = (r.items || []).findIndex((x) => !x.ok); if (i >= 0) sayWrong(r.items[i].w, q.dir === 'listen' || (q.listen || []).includes(i)) }
     if (!q.pretest) {
       // 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만 쌓인다(서버 user_combo 와 같은 규칙).
       // 신규 단어 학습은 콤보와 무관. 카드 맞추기는 단어마다(맞으면 +1, 틀리면 0).
@@ -936,7 +957,8 @@ export default function LearnScreen() {
     setTimeout(() => feel.combo(k, comboOf(k).t.replace('!', '').toLowerCase()), 120)
   }
   // 카드 맞추기 — 짝 하나마다 연속 정답을 올리거나 끊고, 맞으면 바로 Nice!·Awesome!
-  const onPair = (ok) => {
+  const onPair = (ok, missed, listen) => {
+    if (!ok) sayWrong(missed, listen) // missed 가 없으면 방금 고를 때 이미 읽은 단어
     if (mode === 'new' || q.pretest) return
     const k = ok ? runRef.current + 1 : 0
     runRef.current = k
@@ -996,6 +1018,7 @@ export default function LearnScreen() {
   }
   // 다음 — 연출가가 끼워 넣을 슬라이드(안내·정보·복습)를 받아 줄을 늘린 뒤 한 장 넘긴다
   const next = () => {
+    stopWrongSay()
     const dir = dirRef.current
     let list = queue
     const ins = item.kind === 'q' && result ? dir.after(item, result, comboHit.current) : []
@@ -1129,7 +1152,7 @@ export default function LearnScreen() {
               {item.kind === 'info' && <InfoSlide w={item.w} onSpeak={speak} />}
               {isQ && (
                 <FitBox areaH={areaH}>
-                  {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={(recall || !!optsRef.current.recall) && !q.pretest} onCover={setCovered} onUnknownNow={doUnknown} />}
+                  {q.type === 'mc' && <McQuestion key={item.id} {...common} recall={!!optsRef.current.recall && !q.pretest} onCover={setCovered} onUnknownNow={doUnknown} />}
                   {q.type === 'match' && <MatchQuestion {...common} onDone={settle} onPairOk={onPairOk} onPair={onPair} />}
                   {q.type === 'spell' && <SpellQuestion {...common} />}
                   {q.type === 'sentence' && <SentenceQuestion {...common} />}
