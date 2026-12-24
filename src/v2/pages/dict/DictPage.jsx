@@ -366,7 +366,7 @@ function DetailView({ d, onAdd, onSpeak, onAllExamples, onStore }) {
             </button>
           ))}
           {!mine.in_book && (
-            <Slab label="내 단어장에 추가" face="var(--c-A4E7DC,#A4E7DC)" edge="var(--c-86C5BA,#86C5BA)" base="var(--c-8FD3C7,#8FD3C7)" depth={5} radius={16} onPress={onAdd} style={{ width: u(311), height: u(52), marginTop: u(2) }}>
+            <Slab label="내 단어장에 추가" face="var(--c-A4E7DC,#A4E7DC)" edge="var(--c-86C5BA,#86C5BA)" base="var(--c-8FD3C7,#8FD3C7)" depth={5} radius={16} onPress={onAdd} style={{ width: '100%', height: u(52), marginTop: u(2) }}>
               <span className="flex h-full items-center justify-center" style={{ gap: u(6), fontSize: u(18), ...outlined('var(--c-6AAEA3,#6AAEA3)', 4.5) }}>
                 <span style={{ display: 'inline-flex', filter: 'drop-shadow(0 0 1px var(--c-6AAEA3,#6AAEA3))' }}><Plus /></span>내 단어장에 추가
               </span>

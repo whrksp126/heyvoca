@@ -106,7 +106,8 @@ function Badge({ item, onPress }) {
         <Img src={badgeSrc(item.badge)} w={72} />
         {!locked && <span className="absolute inset-x-0 text-center" style={{ bottom: '9%', fontSize: u(11.5), lineHeight: 1, ...outlined(RIBBON[item.badge] || 'var(--c-B07040,#B07040)', 3) }}>Lv.{item.lv}</span>}
       </span>
-      <span style={{ marginTop: u(3), fontSize: u(15), color: locked ? 'var(--c-A8968A,#A8968A)' : INK }}>{item.name}{!locked && ` Lv.${item.lv}`}</span>
+      {/* 칸 폭을 다 쓴다 — 글자 폭에 맞추면 앱에서 소수점 반올림으로 마지막 글자가 잘린다 */}
+      <span className="text-center" style={{ width: '100%', marginTop: u(3), fontSize: u(15), color: locked ? 'var(--c-A8968A,#A8968A)' : INK }}>{item.name}{!locked && ` Lv.${item.lv}`}</span>
       <span className="hv-body truncate" style={{ maxWidth: '100%', fontSize: u(11), color: SUB }}>{achDesc(item)}</span>
     </button>
   )

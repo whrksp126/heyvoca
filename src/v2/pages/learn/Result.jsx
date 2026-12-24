@@ -127,15 +127,16 @@ function Cheer({ perfect, title, summary, onContinue, gem }) {
       </motion.p>
 
       {/* 계속 — 연출이 끝난 뒤 */}
-      <div className="relative z-[4] flex flex-col items-center" style={{ height: u(108), marginTop: u(22) }}>
+      <div className="relative z-[4] flex flex-col items-center" style={{ height: u(108), marginTop: u(32) }}>
         <AnimatePresence>
           {canGo && (
             <motion.div className="flex flex-col items-center" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
               <Slab label="결과 보기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={20} onPress={onContinue} style={{ width: u(300), height: u(60) }}>
                 <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>결과 보기</span>
               </Slab>
-              <motion.span className="hv-body" animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.6, repeat: Infinity }}
-                style={{ marginTop: u(14), fontSize: u(13.5), color: 'rgba(255,248,235,.8)' }}>화면을 눌러도 넘어가요</motion.span>
+              {/* 안내는 버튼 위 — 아래에 두면 뒤에 비치는 '다음' 버튼 글자와 겹친다 */}
+              <motion.span className="hv-body absolute inset-x-0 text-center" animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 1.6, repeat: Infinity }}
+                style={{ top: u(-26), fontSize: u(13.5), color: 'rgba(255,248,235,.8)' }}>화면을 눌러도 넘어가요</motion.span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -242,7 +243,8 @@ function AchieveSlide({ a, onContinue }) {
         <motion.div className="relative" style={{ width: u(170) }}
           initial={{ scale: 0.3, rotate: -20, opacity: 0, y: -40 }} animate={{ scale: [0.3, 1.2, 0.95, 1], rotate: [-20, 8, -3, 0], opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.55 }}>
           <img src={src} alt="" draggable={false} className="pointer-events-none w-full select-none" />
-          <span className="absolute inset-x-0 text-center" style={{ bottom: '9%', fontSize: u(25), lineHeight: 1, ...outlined(RIBBON[c], 5) }}>Lv.{a.level}</span>
+          {/* 리본 자리 — % 대신 그림 높이(170 × 434/423)의 9%. 앱에서는 % 위치가 바깥 칸 높이로 계산돼 글자가 그림 위로 올라간다 */}
+          <span className="absolute inset-x-0 text-center" style={{ bottom: u(15.7), fontSize: u(25), lineHeight: 1, ...outlined(RIBBON[c], 5) }}>Lv.{a.level}</span>
         </motion.div>
         <Burst count={34} />
       </div>
