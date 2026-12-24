@@ -6,7 +6,7 @@
 import { WEEK, SESSIONS, WEAK, MASTERED, STUDIED } from '../pages/stats/mock'
 import { VETERAN_STORE, veteranHome, veteranMe, veteranStats } from './mock.veteran'
 
-const ENV_SCENARIO = String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') ? import.meta.env.VITE_V2_MOCK : ''
+const ENV_SCENARIO = (String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') || import.meta.env.VITE_V2_MOCK === 'relaunch') ? import.meta.env.VITE_V2_MOCK : ''
 
 function mockFlag() {
   try {
@@ -283,7 +283,7 @@ const shopBuy = (p) => {
 // 새 단장 선물 — /v2?mock=relaunch 로 보면 뜬다(받으면 새로고침 전까지 안 뜬다)
 const relaunch = () => {
   const show = scenario() === 'relaunch' && !store.relaunchClaimed
-  return { show, gift_gem: 350, convert_gem: 18, shovel: 12, nutrient: 3, total: 368, gems: store.gems }
+  return { show, gift_gem: 350, convert_gem: 792, shovel: 572, nutrient: 110, total: 1142, gems: store.gems }
 }
 const relaunchClaim = () => {
   if (!store.relaunchClaimed) { store.relaunchClaimed = true; store.gems += relaunch().total }

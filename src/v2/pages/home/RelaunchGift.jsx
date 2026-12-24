@@ -9,39 +9,50 @@ import { Slab, outlined, INK } from './HomeParts'
 import { u, UNIT_STYLE } from './scale'
 import heyHello from '../../assets/hv/dict/hey_hello.webp'
 import gem from '../../assets/hv/profile/ic_gem.webp'
-import giftArt from '../../assets/hv/streak/gift_purple.webp'
-import hintArt from '../../assets/hv/shop/it_hint.webp'
+import shovelArt from '../../assets/hv/shop/it_shovel.webp'
+import nutrientArt from '../../assets/hv/shop/it_nutrient.webp'
 
+/* global localStorage */
 const SUB = 'var(--c-8C7466,#8C7466)'
-const CHANGES = [
-  [gem, '새 단어를 배우면 보석을 받아요'],
-  [giftArt, '연속 학습을 하면 선물을 드려요'],
-  [hintArt, '상점이 새로워졌어요'],
-]
+const GEM_INK = 'var(--c-2F6FB0,#2F6FB0)'
+const NOTICE_KEY = 'hv2:relaunchNotice'
+// 아이템 1개 = 보석 몇 개 (서버 jobs/relaunch_reward 의 환산과 같다)
+const RATE = { shovel: 1, nutrient: 2 }
 
-const Art = ({ src, w = 34 }) => (
-  <img src={src} alt="" draggable={false} className="pointer-events-none shrink-0 select-none object-contain" style={{ width: u(w), height: u(w) }} />
+const Art = ({ src, h, style }) => (
+  <img src={src} alt="" draggable={false} className="pointer-events-none shrink-0 select-none object-contain" style={{ height: u(h), width: 'auto', ...style }} />
 )
 
-const Row = ({ icon, label, children }) => (
-  <div className="flex items-center" style={{ gap: u(10), padding: `${u(9)} ${u(12)}`, borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E6D8C2,#E6D8C2)` }}>
-    <Art src={icon} />
-    <span className="hv-body min-w-0 flex-1 break-keep" style={{ fontSize: u(14.5), lineHeight: 1.35, color: INK, fontWeight: 700 }}>{label}</span>
-    {children}
-  </div>
+const Title = ({ children, sub }) => (
+  <>
+    <h2 style={{ fontSize: u(23), lineHeight: 1.3, color: INK }}>{children}</h2>
+    {sub && <p className="hv-body break-keep" style={{ marginTop: u(4), fontSize: u(14), lineHeight: 1.45, color: SUB, fontWeight: 600 }}>{sub}</p>}
+  </>
 )
 
-const Gems = ({ n }) => (
-  <span className="flex shrink-0 items-center" style={{ gap: u(3) }}>
-    <Art src={gem} w={20} />
-    <span style={{ fontSize: u(18), color: 'var(--c-2F6FB0,#2F6FB0)' }}>+{n}</span>
-  </span>
-)
+function MainButton({ label, busy, onPress }) {
+  return (
+    <Slab label={label} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={onPress} style={{ width: '100%', height: u(56) }}>
+      <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{busy ? <Spin /> : label}</span>
+    </Slab>
+  )
+}
 
-/** 첫 장: 바뀐 점 → 둘째 장: 바꾼 아이템과 선물 → 받기 */
-function RelaunchSheet({ data, close, onClaimed }) {
+/** 1. 새단장 안내 — 처음 한 번 */
+function NoticeSheet({ close }) {
+  return (
+    <SheetFrame footer={<MainButton label="시작하기" onPress={close} />}>
+      <div className="flex flex-col items-center text-center" style={{ paddingTop: u(8) }}>
+        <Art src={heyHello} h={124} />
+        <div style={{ marginTop: u(10) }}><Title sub="더 나은 단어 학습을 위해 새단장했어요!">새로워진 헤이보카</Title></div>
+      </div>
+    </SheetFrame>
+  )
+}
+
+/** 2. 새단장 기념 보석 — 받기를 누르면 아이템 환산분까지 한 번에 받고(서버는 한 번에 지급), 연출만 둘로 나눈다 */
+function GiftSheet({ data, close, onClaimed }) {
   const ov = useOverlay()
-  const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const claim = async () => {
@@ -58,79 +69,111 @@ function RelaunchSheet({ data, close, onClaimed }) {
       ov.toast('선물을 받지 못했어요. 다시 눌러 주세요')
     }
   }
-  const traded = [
-    [gem, '새심기 삽', data.shovel],
-    [gem, '영양 회복제', data.nutrient],
-  ].filter(([, , n]) => n > 0)
-  const label = step === 0 ? '다음' : '받기'
-
   return (
-    <SheetFrame
-      footer={(
-        <div className="flex flex-col items-center" style={{ gap: u(6) }}>
-          <Slab label={label} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={step === 0 ? () => setStep(1) : claim} style={{ width: '100%', height: u(56) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C9663F,#C9663F)', 4) }}>{busy ? <Spin /> : label}</span>
-          </Slab>
-          <button type="button" onClick={close} className="hv-body" style={{ padding: `${u(8)} ${u(16)}`, fontSize: u(14), color: SUB, fontWeight: 600 }}>나중에 받을게요</button>
-        </div>
-      )}>
+    <SheetFrame footer={<MainButton label="받기" busy={busy} onPress={claim} />}>
       <div className="flex flex-col items-center text-center" style={{ paddingTop: u(10) }}>
-        <img src={step === 0 ? heyHello : giftArt} alt="" draggable={false} className="pointer-events-none select-none object-contain" style={{ height: u(step === 0 ? 124 : 92), width: 'auto' }} />
-        <h2 style={{ marginTop: u(10), fontSize: u(23), lineHeight: 1.3, color: INK }}>{step === 0 ? '새로워진 헤이보카' : '선물이 도착했어요'}</h2>
-        <p className="hv-body break-keep" style={{ marginTop: u(4), fontSize: u(13.5), lineHeight: 1.45, color: SUB, fontWeight: 600 }}>
-          {step === 0 ? '더 나은 단어 학습을 위해 헤이보카가 새로 단장했어요' : traded.length ? '가지고 있던 아이템은 보석으로 바꿔 드려요' : '새 단장을 기념해 보석을 드려요'}
-        </p>
-      </div>
-      <div className="flex flex-col" style={{ marginTop: u(14), gap: u(8) }}>
-        {step === 0 ? CHANGES.map(([icon, text]) => <Row key={text} icon={icon} label={text} />) : (
-          <>
-            {traded.map(([icon, name, n]) => (
-              <Row key={name} icon={icon} label={`${name} ${n}개`}>
-                <span className="flex shrink-0 items-center" style={{ gap: u(4) }}>
-                  <span className="hv-body" style={{ fontSize: u(14), color: SUB, fontWeight: 700 }}>→ 보석</span>
-                  <Art src={gem} w={20} />
-                </span>
-              </Row>
-            ))}
-            {traded.length > 0 && data.convert_gem > 0 && <Row icon={gem} label="아이템을 바꾼 보석"><Gems n={data.convert_gem} /></Row>}
-            {data.gift_gem > 0 && <Row icon={giftArt} label="새 단장 선물"><Gems n={data.gift_gem} /></Row>}
-            <div className="flex items-center justify-between" style={{ marginTop: u(2), padding: `${u(10)} ${u(14)}`, borderRadius: u(14), background: 'var(--c-FFF4E2,#FFF4E2)', border: `${u(2)} solid var(--c-F29A4A,#F29A4A)` }}>
-              <span style={{ fontSize: u(17), color: INK }}>모두 합쳐</span>
-              <Gems n={data.total} />
-            </div>
-          </>
-        )}
+        <Title sub="함께해 주셔서 고마워요">새단장 기념 선물</Title>
+        <span className="relative flex items-center justify-center" style={{ marginTop: u(18), width: u(120), height: u(104) }}>
+          <span aria-hidden className="absolute rounded-full" style={{ inset: u(-14), background: 'radial-gradient(circle, rgba(255,236,170,1) 0%, rgba(255,236,170,.5) 45%, rgba(255,236,170,0) 70%)' }} />
+          <Art src={gem} h={86} style={{ position: 'relative' }} />
+        </span>
+        <span style={{ marginTop: u(6), fontSize: u(38), lineHeight: 1.1, color: GEM_INK }}>{data.gift_gem}</span>
       </div>
     </SheetFrame>
   )
 }
 
+function ConvertRow({ art, name, n, rate }) {
+  const Side = ({ children, count, label, ink }) => (
+    <div className="flex flex-col items-center" style={{ width: u(100) }}>
+      <span className="flex items-center justify-center" style={{ height: u(52) }}>{children}</span>
+      <span style={{ marginTop: u(3), fontSize: u(18.5), color: ink || INK }}>{count.toLocaleString()}개</span>
+      <span className="hv-body" style={{ fontSize: u(12), color: SUB, fontWeight: 700 }}>{label}</span>
+    </div>
+  )
+  return (
+    <div className="flex items-center" style={{ padding: `${u(11)} ${u(12)}`, borderRadius: u(18), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E6D8C2,#E6D8C2)` }}>
+      <Side count={n} label={name}><Art src={art} h={50} /></Side>
+      <div className="flex min-w-0 flex-1 flex-col items-center" style={{ gap: u(2) }}>
+        <span style={{ fontSize: u(24), lineHeight: 1, color: 'var(--c-E0A27A,#E0A27A)' }}>→</span>
+        <span className="hv-body whitespace-nowrap rounded-full" style={{ padding: `${u(3)} ${u(9)}`, fontSize: u(12), color: 'var(--c-B07A4F,#B07A4F)', background: 'var(--c-FFF1DF,#FFF1DF)', fontWeight: 700 }}>1개 = 보석 {rate}개</span>
+      </div>
+      <Side count={n * rate} label="보석" ink={GEM_INK}><Art src={gem} h={44} /></Side>
+    </div>
+  )
+}
+
+/** 3. 가지고 있던 아이템을 보석으로 — 지급은 이미 끝났고, 받기를 누르면 연출만 */
+function ConvertSheet({ data, close, onDone }) {
+  const rows = [
+    ['shovel', shovelArt, '새심기 삽', data.shovel],
+    ['nutrient', nutrientArt, '영양 회복제', data.nutrient],
+  ].filter((r) => r[3] > 0)
+  return (
+    <SheetFrame footer={<MainButton label={`보석 ${data.convert_gem.toLocaleString()}개 받기`} onPress={() => { close(); onDone() }} />}>
+      <div className="flex flex-col items-center text-center" style={{ paddingTop: u(6) }}>
+        <Title sub="이제 쓰지 않는 아이템이에요">아이템을 보석으로 바꿔 드려요</Title>
+      </div>
+      <div className="flex flex-col" style={{ marginTop: u(16), gap: u(10) }}>
+        {rows.map(([k, art, name, n]) => <ConvertRow key={k} art={art} name={name} n={n} rate={RATE[k]} />)}
+      </div>
+    </SheetFrame>
+  )
+}
+
+const noticed = () => { try { return localStorage.getItem(NOTICE_KEY) === '1' } catch { return false } }
+
 /**
- * 홈에 들어올 때 받을 선물이 있으면 시트를 띄운다. 받지 않고 닫으면 다음에 홈에 들어올 때 다시 뜬다.
- * 돌려주는 값은 받은 뒤 보석이 날아가는 화면 — 홈에 그대로 그린다.
+ * 기존 사용자 새단장 선물.
+ * 홈에 처음 들어오면 안내 시트(한 번) → 홈 로고 옆에 선물 상자 → 누르면 기념 보석 시트 → 받기(보석이 날아감)
+ * → 바꿀 아이템이 있었으면 환산 시트 → 받기(두 번째 연출). '나중에'는 없다. 받기 전에 앱을 닫으면 상자가 다시 뜬다.
+ * 돌려주는 값: { badge: 상자를 보여 줄지, open: 상자를 눌렀을 때, layer: 홈에 그릴 연출 }
  */
 export function useRelaunchGift(skip) {
   const ov = useOverlay()
-  const [fly, setFly] = useState(null) // { before, n }
+  const [data, setData] = useState(null)
+  const [fly, setFly] = useState(null) // { before, n, next }
   useEffect(() => {
     if (skip) return undefined
     let alive = true; let t = null
-    getRelaunch().then((data) => {
-      if (!alive || !data?.show) return
-      const onClaimed = (r) => { if (alive) setFly({ before: Math.max(0, r.gems - data.total), n: data.total }) }
-      // 알림 권장 시트(약 1.1초 뒤)보다 늦게 띄워 선물이 위에 보이게 한다
-      t = setTimeout(() => ov.openSheet(({ close }) => <RelaunchSheet data={data} close={close} onClaimed={onClaimed} />, { title: '새로워진 헤이보카', bare: true }), 1400)
+    getRelaunch().then((d) => {
+      if (!alive || !d?.show) return
+      setData(d)
+      if (noticed()) return
+      // 알림 권장 시트(약 1.1초 뒤)보다 늦게 띄워 안내가 위에 보이게 한다
+      t = setTimeout(() => {
+        try { localStorage.setItem(NOTICE_KEY, '1') } catch { /* noop */ }
+        ov.openSheet(({ close }) => <NoticeSheet close={close} />, { title: '새로워진 헤이보카', bare: true })
+      }, 1400)
     }).catch(() => { /* 다음 홈 진입 때 다시 */ })
     return () => { alive = false; if (t) clearTimeout(t) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return (
+  const openConvert = (d) => ov.openSheet(({ close }) => (
+    <ConvertSheet data={d} close={close} onDone={() => setFly({ before: d.gems_after - d.convert_gem, n: d.convert_gem })} />
+  ), { title: '아이템 바꾸기', bare: true, dismissible: false })
+
+  const open = () => {
+    if (!data) return
+    ov.openSheet(({ close }) => (
+      <GiftSheet data={data} close={close} onClaimed={(r) => {
+        const d = { ...data, gems_after: r.gems }
+        setData(null)
+        const gift = data.gift_gem > 0 ? data.gift_gem : data.total
+        const rest = data.gift_gem > 0 && data.convert_gem > 0
+        setFly({ before: Math.max(0, r.gems - data.total), n: gift, next: rest ? () => openConvert(d) : null })
+      }} />
+    ), { title: '새단장 기념 선물', bare: true })
+  }
+
+  const layer = (
     <AnimatePresence>
       {fly && (
-        <motion.div className="fixed inset-0 z-[60]" style={{ ...UNIT_STYLE, background: 'rgba(48,32,24,.8)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <RewardFly start before={fly.before} n={fly.n} top="42%" onDone={() => setFly(null)} />
+        <motion.div key={`${fly.before}-${fly.n}`} className="fixed inset-0 z-[60]" style={{ ...UNIT_STYLE, background: 'rgba(48,32,24,.8)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <RewardFly start before={fly.before} n={fly.n} top="42%" onDone={() => { const nx = fly.next; setFly(null); if (nx) setTimeout(nx, 350) }} />
         </motion.div>
       )}
     </AnimatePresence>
   )
+  return { badge: !!data, open, layer }
 }

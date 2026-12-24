@@ -145,7 +145,12 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         {/* 로고 영역 — 남는 세로 공간 */}
         {/* 화면이 짧으면 로고만 줄어든다 — 홈은 스크롤 없이 한 화면 */}
         <div className="relative flex min-h-0 w-full flex-1 items-center justify-center" style={{ width: u(356) }}>
-          {giftIdx >= 0 && !opening && (
+          {relaunchGift.badge && !opening && (
+            <motion.div className="absolute z-[2]" style={{ top: u(4), right: 0 }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', damping: 10, stiffness: 260 }}>
+              <GiftBadge onPress={relaunchGift.open} />
+            </motion.div>
+          )}
+          {!relaunchGift.badge && giftIdx >= 0 && !opening && (
             <motion.div className="absolute z-[2]" style={{ top: u(4), right: 0 }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', damping: 10, stiffness: 260 }}>
               <GiftBadge src={giftImg(giftIdx)} onPress={openGift} />
             </motion.div>
@@ -174,7 +179,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
         </div>
       </div>
       <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} total={opening.total} onClose={closeGift} />}</AnimatePresence>
-      {relaunchGift}
+      {relaunchGift.layer}
     </div>
   )
 }
