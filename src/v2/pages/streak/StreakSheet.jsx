@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
@@ -22,6 +22,7 @@ import hint from '../../assets/hv/shop/it_hint.webp'
 import combo from '../../assets/hv/shop/it_combo.webp'
 import BuySheet from '../shop/BuySheet'
 import RewardFly from '../common/RewardFly'
+import { shareImage } from '@hvdom/shareImage'
 
 const ORANGE = 'var(--c-F5832F,#F5832F)'
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
@@ -37,14 +38,6 @@ const IcShare = () => (
     <path d="M12 3 L12 14" /><path d="M7.8 7 L12 3 L16.2 7" /><path d="M8 10.5 H6.5 A1.5 1.5 0 0 0 5 12 V19.5 A1.5 1.5 0 0 0 6.5 21 H17.5 A1.5 1.5 0 0 0 19 19.5 V12 A1.5 1.5 0 0 0 17.5 10.5 H16" />
   </svg>
 )
-const IcEye = ({ off }) => (
-  <svg viewBox="0 0 24 24" style={{ width: u(20), height: u(20) }} aria-hidden>
-    <path d="M2 12 C5 6.5 8.5 4.8 12 4.8 C15.5 4.8 19 6.5 22 12 C19 17.5 15.5 19.2 12 19.2 C8.5 19.2 5 17.5 2 12 Z" fill="none" stroke={BROWN} strokeWidth="2.4" strokeLinejoin="round" />
-    <circle cx="12" cy="12" r="4" fill={BROWN} />
-    {off && <path d="M4 20 L20 4" stroke={BROWN} strokeWidth="2.4" strokeLinecap="round" />}
-  </svg>
-)
-
 /** 보호권 칩 — [방패] N [+] */
 function ShieldChip({ count, onPlus }) {
   const { pressed, handlers } = usePress(onPlus, { minMs: 90 })
@@ -196,16 +189,17 @@ export function WeekRow({ days, onOpen, popToday = false }) {
 
 export const todayDone = (farm) => farm?.days?.[farm?.today_idx]?.state === 'studied'
 
-/** 농장 아래 안내 한 줄 — 연속 학습 화면과 학습 결과가 같이 쓴다 */
+/** 농장 아래 안내 한 줄(할 말이 없으면 빈 글) — 연속 학습 화면과 학습 결과가 같이 쓴다 */
 export function farmLine(farm) {
   const stage = farm?.stage ?? 0
   if (!todayDone(farm)) return stage ? '오늘 5단어를 맞히면 당근이 더 자라요' : '오늘 5단어를 맞히고 씨앗을 심어요'
   if (stage >= 7) return '7일을 채워 당근을 수확했어요!'
-  return stage === 1 ? '씨앗을 심었어요! 7일이면 수확해요' : `${stage}일째 자라는 중 · ${7 - stage}일 뒤 수확해요`
+  return stage === 1 ? '씨앗을 심었어요!' : ''
 }
 
 /** 농장 아래 'N일 연속' + 안내 한 줄 */
 export function StreakCount({ days, farm, popKey, line }) {
+  const text = line || farmLine(farm)
   return (
     <>
       <div className="flex items-end" style={{ gap: u(3) }}>
@@ -213,7 +207,7 @@ export function StreakCount({ days, farm, popKey, line }) {
           style={{ display: 'inline-block', fontSize: u(52), lineHeight: 0.9, color: ORANGE }}>{days}</motion.span>
         <span style={{ fontSize: u(22), lineHeight: 1.1, color: INK }}>일 연속</span>
       </div>
-      <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>{line || farmLine(farm)}</span>
+      {text ? <span style={{ marginTop: u(8), fontSize: u(17), color: INK }}>{text}</span> : null}
     </>
   )
 }
@@ -227,7 +221,10 @@ export default function StreakSheet({ streak: initial, close }) {
   ), { title: '보호권 구매', bare: true })
   // 열린 뒤 홈 데이터가 들어오거나 갱신되면 그 값을 쓴다
   const streak = useHome().data?.streak || initial
-  const [peek, setPeek] = useState(false) // 눈 버튼: 글자를 숨기고 농장만 보기
+  // 공유 그림 — 농장·연속 일수·최고 기록 영역. 찍는 동안에만 바탕을 깐다(없으면 투명하게 찍힌다)
+  const shot = useRef(null)
+  const sharing = useRef(false)
+  const [shooting, setShooting] = useState(false)
   const farm = streak?.farm
   const days = farm?.days || Array.from({ length: 7 }, () => ({ state: 'future', today: false, gift: null }))
   const [opening, setOpening] = useState(null) // { idx, reward }
@@ -243,15 +240,25 @@ export default function StreakSheet({ streak: initial, close }) {
     invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop'])
   }
 
-  const share = async () => {
-    const text = `헤이보카에서 ${streak?.days ?? 0}일 연속 학습 중!`
+  const shareText = async (text) => {
     try {
       if (navigator.share) await navigator.share({ text })
       else { await navigator.clipboard?.writeText(text); ov.toast('복사했어요') }
     } catch { /* 취소 */ }
   }
-
-  const fade = { animate: { opacity: peek ? 0 : 1 }, transition: { duration: 0.2 }, style: { pointerEvents: peek ? 'none' : 'auto' } }
+  const share = async () => {
+    if (sharing.current) return
+    sharing.current = true
+    const text = `헤이보카에서 ${streak?.days ?? 0}일 연속 학습 중!`
+    const sent = await shareImage(shot.current, {
+      message: text,
+      filename: 'heyvoca-streak',
+      before: () => { setShooting(true); return new Promise((ok) => { setTimeout(ok, 120) }) },
+      after: () => setShooting(false),
+    })
+    if (!sent) await shareText(text)
+    sharing.current = false
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
@@ -273,42 +280,38 @@ export default function StreakSheet({ streak: initial, close }) {
 
         <div className="flex-1" style={{ minHeight: u(30) }} />
 
-        {/* 농장 — 하루에 한 단계씩 7일 자라고, 하루라도 비면 다음 학습 날부터 새로 심는다 */}
-        <motion.div className="relative" style={{ width: u(390) }}
-          initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>
-          <FarmScene farm={farm} />
-        </motion.div>
-
-        {/* 연속 일수 */}
-        <div className="relative w-full" style={{ marginTop: u(4), maxWidth: u(390) }}>
-          <motion.div className="flex flex-col items-center" {...fade}>
-            <StreakCount days={streak?.days ?? 0} farm={farm} />
+        {/* 공유 그림으로 찍는 영역 */}
+        <div ref={shot} className="relative flex flex-col items-center overflow-hidden"
+          style={{ width: u(390), padding: `${u(12)} 0 ${u(14)}`, background: shooting ? 'var(--hv-page)' : 'transparent' }}>
+          {shooting && <Backdrop />}
+          {/* 농장 — 하루에 한 단계씩 7일 자라고, 하루라도 비면 다음 학습 날부터 새로 심는다 */}
+          <motion.div className="relative" style={{ width: u(390) }}
+            initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>
+            <FarmScene farm={farm} />
           </motion.div>
-          <div className="absolute" style={{ right: u(23), top: u(4) }}>
-            <RoundBtn label={peek ? '다시 보기' : '농장만 보기'} size={33} onPress={() => setPeek((v) => !v)}><IcEye off={peek} /></RoundBtn>
-          </div>
-        </div>
 
-        <motion.div className="flex flex-col items-center" {...fade}>
+          {/* 연속 일수 */}
+          <div className="relative flex flex-col items-center" style={{ marginTop: u(4) }}>
+            <StreakCount days={streak?.days ?? 0} farm={farm} />
+          </div>
+
           {/* 최고 기록 */}
-          <div className="flex items-center justify-center rounded-full"
+          <div className="relative flex items-center justify-center rounded-full"
             style={{ marginTop: u(12), width: u(166), height: u(31), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(7)} rgba(120,90,60,.13)`, fontSize: u(16), color: INK }}>
             최고 기록 {streak?.best ?? 0}일
           </div>
+        </div>
 
+        <div className="flex flex-col items-center">
           {/* 이번 7일 */}
-          <div style={{ marginTop: u(22) }}><WeekRow days={days} onOpen={openGift} /></div>
-          <p className="hv-body text-center" style={{ marginTop: u(14), fontSize: u(12.5), color: 'var(--c-A2826B,#A2826B)' }}>
-            3 · 5 · 7일째를 채우면 선물 상자를 열 수 있어요
-          </p>
-
+          <div style={{ marginTop: u(8) }}><WeekRow days={days} onOpen={openGift} /></div>
           {/* 계속하기 */}
-          <div style={{ marginTop: u(22) }}>
+          <div style={{ marginTop: u(28) }}>
             <Slab label="계속하기" face="var(--c-FB8F6E,#FB8F6E)" edge="var(--c-D46B4E,#D46B4E)" base="var(--c-E67A5B,#E67A5B)" depth={6} radius={22} onPress={close} style={{ width: u(224), height: u(56) }}>
               <span className="flex h-full items-center justify-center" style={{ fontSize: u(23), ...outlined('var(--c-C85F43,#C85F43)', 5) }}>계속하기</span>
             </Slab>
           </div>
-        </motion.div>
+        </div>
 
         <div style={{ flex: 0.55, minHeight: u(20) }} />
       </div></div>

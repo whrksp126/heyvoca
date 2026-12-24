@@ -131,7 +131,7 @@ function Crate({ total, incoming }) {
 /** 표지판 글 */
 function signLines(stage, done) {
   if (done) return ['7일 완성', '당근 수확!']
-  return ['연속 학습 당근', stage ? `${stage}일째 자라는 중` : '씨앗을 심어요']
+  return stage ? ['연속 학습', '당근'] : ['연속 학습 당근', '씨앗을 심어요']
 }
 
 /**

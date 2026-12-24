@@ -45,7 +45,9 @@
     "react-native-permissions": "^5.4.2",
     "react-native-reanimated": "^3.19.5",
     "react-native-safe-area-context": "^5.5.2",
+    "react-native-share": "12.3.1",
     "react-native-svg": "^15.15.0",
+    "react-native-view-shot": "4.0.3",
     "react-native-vision-camera": "^4.7.2"
   },
   "devDependencies": {
