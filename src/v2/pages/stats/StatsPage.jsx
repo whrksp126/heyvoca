@@ -430,7 +430,7 @@ function WeakSheet({ it, close, onStudy }) {
         <div className="min-w-0 flex-1">
           <p style={{ fontSize: u(32), lineHeight: 1.1 }}>{it.word}</p>
           <p className="flex items-center" style={{ marginTop: u(8), gap: u(8) }}>
-            <span className="hv-body" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{it.pos}</span>
+            {it.pos && <span className="hv-body" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{it.pos}</span>}
             <span style={{ fontSize: u(18) }}>{it.meaning}</span>
           </p>
         </div>
