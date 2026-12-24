@@ -23,6 +23,13 @@ export const veteranHome = (base) => ({
   gift: null,
 })
 
+// 넘침 점검(HV_MOCK=veteran_big)
+export const VETERAN_BIG_STATS = { best_combo: { now: 123, best: 456 }, weekly_words: 12345, streak_days: { now: 999, best: 9999 }, learned_words: 12345, perfect_count: 12345 }
+export const veteranBigHome = (base) => {
+  const h = veteranHome(base)
+  return { ...h, streak: { ...h.streak, days: 999, best: 9999 }, stats: { weak_count: 1234 } }
+}
+
 export const veteranMe = (base) => ({ ...base, level: { lv: 12, name: '꾸준한 학습자', score: 640, next_threshold: 900, progress: 0.71 } })
 
 const WEAK = [

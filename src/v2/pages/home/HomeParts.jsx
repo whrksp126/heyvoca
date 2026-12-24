@@ -220,6 +220,8 @@ export function StreakCard({ days, lit = true, fx, onPress }) {
   useEffect(() => { if (fx && lit && !fx.from.lit) setIgnited(true) }, [fx, lit])
   const rose = !!fx && days > fx.from.days
   const count = useCounting(fx?.id, fx?.from.days, days)
+  // 3자리부터는 글자를 줄여 한 줄에 — 올라가는 중에 크기가 바뀌지 않게 최종 값 기준
+  const daysSize = [22, 22, 19.5, 17, 15.5][String(days ?? 0).length - 1] || 14
   return (
     <Slab label="연속 학습" className="hv-card-lock hv-cd-streak" face="var(--c-FDE29B,#FDE29B)" edge="var(--c-E8B665,#E8B665)" base="var(--c-F2C46F,#F2C46F)" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14), gap: u(10) }}>
@@ -232,7 +234,7 @@ export function StreakCard({ days, lit = true, fx, onPress }) {
         </span>
         <span className="flex flex-col" style={{ gap: u(3) }}>
           <motion.span key={rose ? fx.id : 'n'} animate={{ scale: rose ? [1, 1.18, 1] : 1 }} transition={{ duration: 0.4 }}>
-            <span style={{ fontSize: u(22), lineHeight: 1, color: INK }}>{count}일 연속</span>
+            <span className="whitespace-nowrap" style={{ fontSize: u(daysSize), lineHeight: 1, color: INK }}>{count}일 연속</span>
           </motion.span>
           {!lit && <span className="hv-body" style={{ fontSize: u(11.5), lineHeight: 1, color: 'var(--c-B08A3E,#B08A3E)', fontWeight: 700 }}>오늘 불을 붙여요</span>}
         </span>
@@ -265,7 +267,7 @@ export function StatsCard({ weak, fx, onPress }) {
         <span className="mt-auto flex items-center justify-center rounded-full" style={{ height: u(21), padding: `0 ${u(10)}`, gap: u(5), background: 'var(--c-A58FD3,#A58FD3)' }}>
           <MiniBars />
           <motion.span key={dir ? fx.id : 'n'} initial={dir ? { y: u(dir * 9), opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
-            <span style={{ fontSize: u(12.5), color: '#fff' }}>취약 단어 {weak}개</span>
+            <span className="whitespace-nowrap" style={{ fontSize: u(12.5), lineHeight: 1, color: '#fff' }}>취약 단어 {weak}개</span>
           </motion.span>
         </span>
       </span>

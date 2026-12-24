@@ -69,7 +69,15 @@ const statUrls = {
 }
 const statSrc = (k) => statUrls[`../../assets/hv/profile/st_${k}@2x.webp`]
 
+/* 글자 폭 어림(em) — 칸(안쪽 약 83u)에 안 들어가면 최고 기록을 아래 줄로 내리고, 그래도 넘치면 숫자를 줄인다 */
+const em = (s) => Array.from(String(s || '')).reduce((n, c) => n + (/[0-9–]/.test(c) ? 0.6 : /[ ,.]/.test(c) ? 0.3 : 0.92), 0)
+const TILE_W = 82
+
 function StatTile({ icon, title, value, unit, sub }) {
+  const main = (size) => em(value) * size + (unit ? em(unit) * 12 + 3 : 0)
+  const below = !!sub && main(21) + em(sub) * 10.5 + 5 > TILE_W
+  const size = [21, 19, 17, 15].find((n) => main(n) <= TILE_W) || 14
+  const best = sub && <span className="hv-body whitespace-nowrap" style={{ ...(below ? { marginTop: u(1) } : { marginLeft: u(2) }), fontSize: u(10.5), lineHeight: below ? 1.2 : undefined, color: SUB }}>{sub}</span>
   return (
     <div className="flex min-w-0 flex-col justify-center" style={{ height: u(60), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'var(--c-FFFFFF,#FFFFFF)', boxShadow: `0 0 0 ${u(1)} var(--c-EFE5D6,#EFE5D6)` }}>
       <span className="flex items-center" style={{ gap: u(4) }}>
@@ -77,10 +85,11 @@ function StatTile({ icon, title, value, unit, sub }) {
         <span className="hv-body truncate" style={{ fontSize: u(12.5), lineHeight: 1.2, color: TITLE }}>{title}</span>
       </span>
       <span className="flex items-baseline whitespace-nowrap" style={{ marginTop: u(3), gap: u(3) }}>
-        <span style={{ fontSize: u(21), lineHeight: 1.05, color: INK }}>{value}</span>
+        <span style={{ fontSize: u(size), lineHeight: 1.05, color: INK }}>{value}</span>
         {unit && <span style={{ fontSize: u(12), color: INK }}>{unit}</span>}
-        {sub && <span className="hv-body" style={{ marginLeft: u(2), fontSize: u(10.5), color: SUB }}>{sub}</span>}
+        {!below && best}
       </span>
+      {below && best}
     </div>
   )
 }

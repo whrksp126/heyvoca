@@ -2,9 +2,10 @@
 // 기본은 실제 백엔드. 더미로 보려면 /v2?mock=default|empty|cleared|streak (sessionStorage 에 기억),
 // 다시 실제로: /v2?mock=off. 또는 VITE_V2_MOCK=1 로 띄우면 항상 더미.
 // VITE_V2_MOCK(앱은 HV_MOCK)=veteran | veteran-ja 는 '오래 쓴 사용자' 더미(mock.veteran.js).
+// veteran_big 은 veteran 에 3~5자리 숫자를 넣은 넘침 점검용.
 
 import { WEEK, SESSIONS, WEAK, MASTERED, STUDIED } from '../pages/stats/mock'
-import { VETERAN_STORE, veteranHome, veteranMe, veteranStats } from './mock.veteran'
+import { VETERAN_STORE, veteranHome, veteranMe, veteranStats, veteranBigHome, VETERAN_BIG_STATS } from './mock.veteran'
 
 const ENV_SCENARIO = (String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') || import.meta.env.VITE_V2_MOCK === 'relaunch') ? import.meta.env.VITE_V2_MOCK : ''
 
@@ -83,6 +84,7 @@ function home(s) {
     base.streak = { ...base.streak, days: 7, best: 7, studied_today: true }
     base.stats = { weak_count: 7 }
   }
+  if (s === 'veteran_big') return veteranBigHome(base)
   if (s.startsWith('veteran')) return veteranHome(base)
   if (s === 'empty') return { ...base, today: { review_due: 0, review_done: 0, new_target: 0, new_done: 0, cleared: false }, streak: { ...base.streak, days: 0, week: [0, 0, 0, 0, 0, 0, 0] }, daily: { done: 0, target: 10 }, stats: { weak_count: 0 }, gift: null }
   if (s === 'cleared') return { ...base, today: { review_due: 6, review_done: 6, new_target: 5, new_done: 5, cleared: true }, streak: { ...base.streak, days: 7, studied_today: true }, daily: { done: 10, target: 10 } }
@@ -137,6 +139,7 @@ const profile = () => ({
     learned_words: 128,                      // 학습 단어 수(한 번 이상 익힌 단어)
     perfect_count: 7,                        // 퍼펙트(전부 맞힌 학습 회차)
     tbd: null,                               // [미정]
+    ...(scenario() === 'veteran_big' && VETERAN_BIG_STATS),
   },
   // 업적 — 기존 6종 그대로. level 0 = 시작 전, next_goal 은 기준표 다음 레벨 문구(기존 '다음 …' 표기)
   achievements: {
