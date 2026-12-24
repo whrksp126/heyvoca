@@ -136,8 +136,9 @@ function HomeView({ recent, books, onPick, onOpenBook, typing }) {
         <span style={{ fontSize: u(16) }}>내 단어장</span>
         {books && <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{books.books.length}권</span>}
       </div>
-      {/* 단어장이 많아져도 이 상자 안에서만 스크롤한다. '내 모든 단어'는 위에 고정 */}
-      <div className="flex min-h-0 flex-col overflow-hidden" style={{ marginTop: u(10), maxHeight: '100%', borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
+      {/* 단어장이 많아져도 이 상자 안에서만 스크롤한다. '내 모든 단어'는 위에 고정.
+          flexShrink 를 빼면(네이티브 기본 0) 상자가 검색창 아래로 넘쳐 마지막 단어장이 가려진다 */}
+      <div className="flex min-h-0 flex-col overflow-hidden" style={{ marginTop: u(10), flexShrink: 1, borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
         <div className="relative shrink-0" style={{ borderBottom: `${u(1.2)} solid ${LINE}` }}>
           <BookRow cover={null} title="내 모든 단어" sub={`${books?.all_count ?? 0}개`} strong last onPress={() => onOpenBook('all')} />
         </div>

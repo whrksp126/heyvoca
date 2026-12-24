@@ -1,11 +1,7 @@
 // 홈 화면 위젯 — 웹이 위젯에 보여 줄 내용을 앱(네이티브)에 보낸다. 앱이 { kind, data } 를 저장해 위젯을 다시 그린다.
-// 위젯 내용은 설정 '홈 화면 위젯'에서 고른다. 지금은 연속 기록만 만들어 두었고, 나머지는 같은 자리에 kind 만 늘리면 된다.
+// 지금은 연속 기록 하나다. 위젯이 늘면 같은 자리에 kind 를 더하고 설정 '홈 화면 위젯'에 고르기를 붙인다.
 export const WIDGET_KINDS = [
-  { id: 'streak', name: '연속 기록', sub: 'n일 연속 · 오늘 학습했는지', ready: true },
-  { id: 'daily', name: '데일리 챌린지', sub: '오늘 단어 학습 · 새 단어 진행', ready: false },
-  { id: 'weak', name: '취약 단어', sub: '자주 틀리는 단어 몇 개', ready: false },
-  { id: 'recent', name: '최근 기록', sub: '마지막 학습 결과 한 줄', ready: false },
-  { id: 'week', name: '주간 기록', sub: '이번 주 학습 횟수 · 단어 수', ready: false },
+  { id: 'streak', name: '연속 기록', sub: '연속 일수와 오늘 학습했는지를 보여 줘요', ready: true },
 ]
 const KEY = 'hv2_widget_kind'
 

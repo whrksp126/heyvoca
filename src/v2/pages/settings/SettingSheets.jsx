@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { WIDGET_KINDS, getWidgetKind, setWidgetKind } from '../../lib/widget'
+import { Platform } from 'react-native'
+import { WIDGET_KINDS } from '../../lib/widget'
 import { useOverlay } from '../../overlay'
 import { useSettings, saveSettings } from '../../api'
 import { registerDeviceToken } from '../../api/settings'
@@ -393,19 +394,27 @@ export function QuizSheet({ close, onChange }) {
   )
 }
 
-/** 홈 화면 위젯 — 위젯에 보여 줄 내용 고르기(지금은 연속 기록만, 나머지는 준비 중) */
+/** 홈 화면 위젯 — 어떤 위젯이 있는지와 추가하는 방법 */
+const WIDGET_STEPS = Platform.OS === 'ios'
+  ? ['홈 화면의 빈 곳을 길게 눌러요', "'편집'에서 '위젯 추가'를 눌러요", "'헤이보카'를 찾아 추가해요"]
+  : ['홈 화면의 빈 곳을 길게 눌러요', "'위젯'을 눌러요", "'헤이보카' 위젯을 홈 화면으로 끌어다 놓아요"]
+
 export function WidgetSheet({ close }) {
-  const [cur, setCur] = useState(getWidgetKind)
-  const pick = (k) => { setWidgetKind(k); setCur(k) }
   return (
     <SheetFrame title="홈 화면 위젯" close={close}>
       <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(4) }}>
         {WIDGET_KINDS.map((w) => (
-          <OptRow key={w.id} selected={cur === w.id} disabled={!w.ready} onPress={() => w.ready && pick(w.id)}
-            title={w.ready ? w.name : `${w.name} (준비 중)`} desc={w.sub} />
+          <div key={w.id} className="flex flex-col" style={{ padding: `${u(12)} ${u(14)}`, gap: u(3), borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
+            <span style={{ fontSize: u(16), color: INK }}>{w.name} 위젯</span>
+            <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{w.sub}</span>
+          </div>
         ))}
       </div>
-      <Note>홈 화면을 길게 눌러 위젯을 추가해요</Note>
+      <div className="flex flex-col" style={{ marginTop: u(14), gap: u(6) }}>
+        {WIDGET_STEPS.map((t, i) => (
+          <span key={t} className="hv-body" style={{ fontSize: u(13.5), lineHeight: 1.5, color: INK }}>{i + 1}. {t}</span>
+        ))}
+      </div>
     </SheetFrame>
   )
 }
