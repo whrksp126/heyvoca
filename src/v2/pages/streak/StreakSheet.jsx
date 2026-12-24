@@ -192,7 +192,7 @@ export const todayDone = (farm) => farm?.days?.[farm?.today_idx]?.state === 'stu
 /** 농장 아래 안내 한 줄(할 말이 없으면 빈 글) — 연속 학습 화면과 학습 결과가 같이 쓴다 */
 export function farmLine(farm) {
   const stage = farm?.stage ?? 0
-  if (!todayDone(farm)) return stage ? '오늘 5단어를 맞히면 당근이 더 자라요' : '오늘 5단어를 맞히고 씨앗을 심어요'
+  if (!todayDone(farm)) return stage ? '오늘 학습을 한 번 마치면 당근이 더 자라요' : '오늘 학습을 한 번 마치고 씨앗을 심어요'
   if (stage >= 7) return '7일을 채워 당근을 수확했어요!'
   return stage === 1 ? '씨앗을 심었어요!' : ''
 }
