@@ -10,7 +10,7 @@ import DictPage from '../dict/DictPage'
 import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings, invalidateQuery } from '../../api'
 import { useBackHandler } from '../../lib/back'
-import StreakSheet, { GiftOpen, giftImg, openGiftReward, todayDone } from '../streak/StreakSheet'
+import StreakSheet, { GiftOpen, giftImg, openGiftReward } from '../streak/StreakSheet'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
@@ -19,6 +19,7 @@ import { useRelaunchGift } from './RelaunchGift'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE, padTop, padBot } from './scale'
 import { MOCK_HOME } from './mock'
+import { useHomeChanges } from './homeChanges'
 import logo from '../../assets/hv/home/logo.webp'
 import checklist from '../../assets/hv/home/checklist.webp'
 import book from '../../assets/hv/home/book.webp'
@@ -91,6 +92,9 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   // 설정 '실전 예문 학습'을 끄면 홈의 동그란 버튼을 숨긴다
   const settingsData = useSettings().data
   const sentenceOn = settingsData?.study?.sentence === true
+  // 학습하고 돌아오면 바뀐 값을 연출 — 새단장 선물·선물 상자·시트가 떠 있으면 끝난 뒤에
+  const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdOthers || !!opening, isBusy: () => ov.depth() > 0 })
+  const today = seen ? { review_done: seen.reviewDone, review_due: seen.reviewDue, new_done: seen.newDone, new_target: seen.newTarget } : h.today
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
@@ -137,10 +141,10 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
 
         {/* 카드 3장 — 고정 비율 */}
         <div className="flex" style={{ marginTop: u(44), gap: u(11) }}>
-          <motion.div {...pop(0)}><DailyCard today={h.today} onPress={reviewReady ? study('review') : study('plant')} /></motion.div>
+          <motion.div {...pop(0)}><DailyCard today={today} fx={fx.daily} onPress={reviewReady ? study('review') : study('plant')} /></motion.div>
           <div className="flex flex-col" style={{ gap: u(9) }}>
-            <motion.div {...pop(1)}><StreakCard days={h.streak?.days ?? 0} lit={h.streak?.farm ? todayDone(h.streak.farm) : !!h.streak?.studied_today} onPress={openStreak} /></motion.div>
-            <motion.div {...pop(2)}><StatsCard weak={h.stats?.weak_count ?? 0} onPress={openStats} /></motion.div>
+            <motion.div {...pop(1)}><StreakCard days={seen?.days ?? 0} lit={seen ? seen.lit : false} fx={fx.flame} onPress={openStreak} /></motion.div>
+            <motion.div {...pop(2)}><StatsCard weak={seen?.weak ?? 0} fx={fx.weak} onPress={openStats} /></motion.div>
           </div>
         </div>
 

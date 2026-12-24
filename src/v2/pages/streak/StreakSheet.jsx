@@ -225,6 +225,7 @@ export default function StreakSheet({ streak: initial, close }) {
   const shot = useRef(null)
   const sharing = useRef(false)
   const [shooting, setShooting] = useState(false)
+  const [tip, setTip] = useState(false) // 수확 상자 설명 말풍선
   const farm = streak?.farm
   const days = farm?.days || Array.from({ length: 7 }, () => ({ state: 'future', today: false, gift: null }))
   const [opening, setOpening] = useState(null) // { idx, reward }
@@ -249,6 +250,7 @@ export default function StreakSheet({ streak: initial, close }) {
   const share = async () => {
     if (sharing.current) return
     sharing.current = true
+    setTip(false)
     const text = `헤이보카에서 ${streak?.days ?? 0}일 연속 학습 중!`
     const sent = await shareImage(shot.current, {
       message: text,
@@ -287,7 +289,7 @@ export default function StreakSheet({ streak: initial, close }) {
           {/* 농장 — 하루에 한 단계씩 7일 자라고, 하루라도 비면 다음 학습 날부터 새로 심는다 */}
           <motion.div className="relative" style={{ width: u(390) }}
             initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>
-            <FarmScene farm={farm} />
+            <FarmScene farm={farm} infoOpen={tip} onInfo={shooting ? undefined : () => setTip((v) => !v)} />
           </motion.div>
 
           {/* 연속 일수 */}
@@ -315,6 +317,8 @@ export default function StreakSheet({ streak: initial, close }) {
 
         <div style={{ flex: 0.55, minHeight: u(20) }} />
       </div></div>
+      {/* 말풍선 바깥(화면 어디든)을 누르면 닫힌다 */}
+      {tip && <button type="button" aria-label="설명 닫기" className="absolute inset-0 z-[40]" onClick={() => setTip(false)} />}
       <AnimatePresence>{opening && <GiftOpen idx={opening.idx} reward={opening.reward} total={opening.total} onClose={closeGift} />}</AnimatePresence>
     </div>
   )

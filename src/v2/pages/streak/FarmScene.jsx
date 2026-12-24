@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import usePress from '../../components/usePress'
 import { u } from '../home/scale'
 import bed from '../../assets/hv/streak/bed.webp'
 import sign from '../../assets/hv/streak/sign.webp'
@@ -128,6 +129,34 @@ function Crate({ total, incoming }) {
   )
 }
 
+/** 상자의 숫자가 무슨 뜻인지 — 정보 아이콘과 말풍선. 바깥을 눌러 닫는 건 화면(StreakSheet)이 맡는다 */
+function CrateInfo({ open, onPress }) {
+  const { pressed, handlers } = usePress(onPress, { minMs: 90 })
+  return (
+    <>
+      <button type="button" aria-label="수확 상자 설명" {...handlers} className="absolute flex select-none touch-manipulation items-center justify-center"
+        style={{ left: u(CRATE.l + 56), top: u(CRATE.t + 1), width: u(30), height: u(30), transform: pressed ? 'scale(.85)' : 'none' }}>
+        <span className="flex items-center justify-center rounded-full" style={{ width: u(16), height: u(16), background: 'var(--c-FFFDF8,#FFFDF8)' }}>
+          {/* Phosphor Info 모양 — 크기가 화면 단위라 dom svg 로 그린다 */}
+          <svg viewBox="0 0 256 256" aria-hidden fill="none" stroke={SIGN_INK} strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" style={{ width: u(16), height: u(16) }}>
+            <circle cx="128" cy="128" r="96" /><path d="M120 120 H128 V176 H136" /><circle cx="128" cy="82" r="13" fill={SIGN_INK} stroke="none" />
+          </svg>
+        </span>
+      </button>
+      {open && (
+        <motion.div className="pointer-events-none absolute" style={{ right: u(8), bottom: u(215 - CRATE.t + 2), width: u(176) }}
+          initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.15 }}>
+          <div className="hv-body break-keep text-center" style={{ padding: `${u(8)} ${u(11)}`, borderRadius: u(12), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), lineHeight: 1.45, fontWeight: 700, color: SIGN_INK }}>
+            7일 연속을 채울 때마다<br />한 개씩 수확해 상자에 모아요
+          </div>
+          {/* 말꼬리 — 아이콘을 가리킨다 */}
+          <span className="absolute" style={{ right: u(18), bottom: u(-5), width: u(10), height: u(10), background: 'var(--c-FFFDF8,#FFFDF8)', borderRight: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, borderBottom: `${u(1.5)} solid var(--c-E6D5BC,#E6D5BC)`, transform: 'rotate(45deg)' }} />
+        </motion.div>
+      )}
+    </>
+  )
+}
+
 /** 표지판 글 */
 function signLines(stage, done) {
   if (done) return ['7일 완성', '당근 수확!']
@@ -138,9 +167,10 @@ function signLines(stage, done) {
  * 연속 학습 농장(390×215u) — 연속 학습 화면과 학습 결과(물 주기)가 이 장면 하나를 같이 쓴다.
  * 가운데 밭(하루에 한 단계 자라는 농작물 + 토끼), 왼쪽 표지판, 오른쪽 수확 상자(7일을 채울 때마다 당근 하나).
  * farm = /v2/home streak.farm { stage(0~7), harvest_total }
+ * onInfo·infoOpen: 수확 상자 설명 아이콘(연속 학습 화면에서만, 공유 그림을 찍을 땐 뺀다)
  * before: 물 주기 연출 — 이 모습에서 시작해 물을 주면 farm 의 모습으로 끝난다(7일째면 뽑아서 상자에 담는다)
  */
-export default function FarmScene({ farm, before = null }) {
+export default function FarmScene({ farm, before = null, onInfo, infoOpen = false }) {
   const stage = farm?.stage ?? 0
   const total = farm?.harvest_total ?? farm?.harvest?.length ?? 0
   const water = !!before
@@ -203,6 +233,7 @@ export default function FarmScene({ farm, before = null }) {
       </span>
 
       <Crate total={step >= 4 || !water ? total : before.harvest_total ?? 0} incoming={incoming} />
+      {onInfo && <CrateInfo open={infoOpen} onPress={onInfo} />}
 
       {/* 물뿌리개 — 오른쪽 위에서 한 번 날아와 멈춘 뒤 기울여 붓고 돌아간다. 물방울은 같은 상자 안 주둥이에서 나온다 */}
       {water && step < 4 && (

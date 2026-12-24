@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import usePress from '../../components/usePress'
+import { rowFull } from './homeChanges'
 import { getArtUrl } from '../../components'
 import { u } from './scale'
 import AvatarFrame from '../profile/AvatarFrame'
@@ -137,25 +138,54 @@ function useUntilMidnight() {
   return t
 }
 
+/** 연출(id)이 있으면 from → to 로 올라가는 숫자. 글자 안에 그대로 넣을 수 있게 값만 돌려준다 */
+function useCounting(id, from, to) {
+  const up = !!id && to > from
+  const [v, setV] = useState(null) // { id, n }
+  useEffect(() => {
+    if (!up) return undefined
+    let raf = 0; let t0 = 0
+    const step = (t) => {
+      if (!t0) t0 = t
+      const p = Math.min((t - t0) / 450, 1)
+      setV({ id, n: Math.round(from + (to - from) * (1 - (1 - p) ** 3)) })
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!up) return to
+  return v?.id === id ? v.n : from
+}
+
 /** 데일리 챌린지 한 줄 — 라벨 · n/m (다 하면 초록 체크) */
-function DailyRow({ label, done, total }) {
+function DailyRow({ label, done, total, fromDone, fromTotal, fxId }) {
   // 목표가 0(오늘 복습 예정 없음)이어도 하나라도 했으면 완료로 본다
-  const full = done >= total && (total > 0 || done > 0)
+  const rose = !!fxId && done > fromDone
+  const count = useCounting(fxId, fromDone, done)
+  // 숫자가 목표에 닿는 순간에 초록·체크
+  const full = rowFull(count, total)
+  const reached = !!fxId && full && !rowFull(fromDone, fromTotal)
   return (
     <span className="flex items-center self-stretch" style={{ height: u(24), padding: `0 ${u(9)}`, borderRadius: u(12), background: 'rgba(var(--hv-glass-rgb),.55)', gap: u(4) }}>
       <span className="hv-body flex-1" style={{ fontSize: u(13), color: 'var(--c-A45F64,#A45F64)', fontWeight: 700 }}>{label}</span>
       {full && (
-        <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="var(--c-4E9A45,#4E9A45)" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <motion.span key={reached ? `check${fxId}` : 'check'} className="flex" initial={reached ? { scale: 0, opacity: 0 } : false} animate={{ scale: reached ? [0, 1.5, 0.9, 1] : 1, opacity: 1 }} transition={{ duration: 0.4 }}>
+          <svg viewBox="0 0 16 16" aria-hidden style={{ width: u(13), height: u(13) }}><path d="M3 8.5 L6.5 12 L13 4.5" stroke="var(--c-4E9A45,#4E9A45)" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </motion.span>
       )}
-      <span className="tabular-nums" style={{ fontSize: u(15.5), lineHeight: 1, color: full ? 'var(--c-4E9A45,#4E9A45)' : INK }}>
-        {total > 0 || done > 0 ? <>{done}<span style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>/{total}</span></> : <span className="hv-body" style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>없음</span>}
-      </span>
+      <motion.span key={rose ? `n${fxId}` : 'n'} animate={{ scale: rose ? [1, 1.28, 1] : 1 }} transition={{ duration: 0.4 }}>
+        {/* key: 완료 ↔ 미완료가 바뀔 때 새로 그린다 — Android 가 겹친 글자의 색을 되돌리지 않는다 */}
+        <span key={full ? 'full' : 'part'} className="tabular-nums" style={{ fontSize: u(15.5), lineHeight: 1, color: full ? 'var(--c-4E9A45,#4E9A45)' : INK }}>
+          {total > 0 || done > 0 ? <>{count}<span style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>/{total}</span></> : <span className="hv-body" style={{ fontSize: u(12.5), color: 'var(--c-B98287,#B98287)' }}>없음</span>}
+        </span>
+      </motion.span>
     </span>
   )
 }
 
 /** 데일리 챌린지 카드 — 학습하기 버튼 없음. 제목 두 줄 · 날짜 강조 · 그 아래 남은 시간 · 오늘 단어 학습 n/m · 새 단어 n/m */
-export function DailyCard({ today, onPress }) {
+export function DailyCard({ today, fx, onPress }) {
   const now = new Date()
   const left = useUntilMidnight()
   const t = today || {}
@@ -175,8 +205,8 @@ export function DailyCard({ today, onPress }) {
           <span className="tabular-nums" style={{ fontSize: u(12), lineHeight: 1, color: 'var(--c-A45F64,#A45F64)' }}>{left}</span>
         </span>
         <span className="mt-auto flex flex-col self-stretch" style={{ gap: u(5) }}>
-          <DailyRow label="단어 학습" done={t.review_done ?? 0} total={t.review_due ?? 0} />
-          <DailyRow label="새 단어 학습" done={t.new_done ?? 0} total={t.new_target ?? 0} />
+          <DailyRow label="단어 학습" done={t.review_done ?? 0} total={t.review_due ?? 0} fxId={fx?.id} fromDone={fx?.from.reviewDone} fromTotal={fx?.from.reviewDue} />
+          <DailyRow label="새 단어 학습" done={t.new_done ?? 0} total={t.new_target ?? 0} fxId={fx?.id} fromDone={fx?.from.newDone} fromTotal={fx?.from.newTarget} />
         </span>
       </span>
     </Slab>
@@ -184,17 +214,26 @@ export function DailyCard({ today, onPress }) {
 }
 
 /** 오늘 아직 학습 전이면 불꽃이 꺼진 모습(회색·살짝 투명, 반짝이 없음) — 학습하면 다시 타오른다 */
-export function StreakCard({ days, lit = true, onPress }) {
+export function StreakCard({ days, lit = true, fx, onPress }) {
+  // 이번 화면에서 불이 켜졌나 / 숫자가 올랐나
+  const [ignited, setIgnited] = useState(false)
+  useEffect(() => { if (fx && lit && !fx.from.lit) setIgnited(true) }, [fx, lit])
+  const rose = !!fx && days > fx.from.days
+  const count = useCounting(fx?.id, fx?.from.days, days)
   return (
     <Slab label="연속 학습" className="hv-card-lock hv-cd-streak" face="var(--c-FDE29B,#FDE29B)" edge="var(--c-E8B665,#E8B665)" base="var(--c-F2C46F,#F2C46F)" radius={16} onPress={onPress} style={{ width: u(163), height: u(76) }}>
       <span className="relative flex h-full items-center" style={{ paddingLeft: u(14), gap: u(10) }}>
         <span className="relative" style={{ width: u(42), height: u(46) }}>
-          <span className="block" style={{ filter: lit ? 'none' : 'grayscale(1) brightness(1.08)', opacity: lit ? 1 : 0.5, transition: 'filter .4s, opacity .4s' }}><Img src={fireball} w={42} h={46} /></span>
+          {/* 회색·색 불꽃을 늘 함께 올려 둔다 — 켜지는 순간에 그림을 갈아 끼우면 잠깐 비어 보인다 */}
+          <motion.span className="absolute left-0 top-0 block" style={{ filter: 'grayscale(1) brightness(1.08)' }} initial={false} animate={{ opacity: lit ? 0 : 0.5 }} transition={{ duration: ignited ? 0.3 : 0 }}><Img src={fireball} w={42} h={46} /></motion.span>
+          <motion.span className="block" initial={false} animate={ignited && lit ? { opacity: 1, scale: [0.8, 1.28, 0.95, 1], y: [0, -6, 0, 0] } : { opacity: lit ? 1 : 0, scale: 1, y: 0 }} transition={{ duration: ignited ? 0.5 : 0 }}><Img src={fireball} w={42} h={46} /></motion.span>
           {lit && <Sparkle size={9} style={{ left: u(-6), top: u(-1) }} />}
           {lit && <Sparkle size={8} style={{ right: u(-6), bottom: u(0) }} />}
         </span>
         <span className="flex flex-col" style={{ gap: u(3) }}>
-          <span style={{ fontSize: u(22), lineHeight: 1, color: INK }}>{days}일 연속</span>
+          <motion.span key={rose ? fx.id : 'n'} animate={{ scale: rose ? [1, 1.18, 1] : 1 }} transition={{ duration: 0.4 }}>
+            <span style={{ fontSize: u(22), lineHeight: 1, color: INK }}>{count}일 연속</span>
+          </motion.span>
           {!lit && <span className="hv-body" style={{ fontSize: u(11.5), lineHeight: 1, color: 'var(--c-B08A3E,#B08A3E)', fontWeight: 700 }}>오늘 불을 붙여요</span>}
         </span>
       </span>
@@ -210,7 +249,9 @@ const MiniBars = () => (
   </svg>
 )
 
-export function StatsCard({ weak, onPress }) {
+export function StatsCard({ weak, fx, onPress }) {
+  // 늘면 아래에서 위로, 줄면 위에서 아래로
+  const dir = fx && weak !== fx.from.weak ? Math.sign(weak - fx.from.weak) : 0
   return (
     <Slab label="보카 통계" className="hv-card-lock hv-cd-stats" face="var(--c-D8CDF7,#D8CDF7)" edge="var(--c-A796D1,#A796D1)" base="var(--c-B9A8E6,#B9A8E6)" radius={16} onPress={onPress} style={{ width: u(163), height: u(88) }}>
       <span className="flex h-full flex-col items-center" style={{ padding: `${u(9)} ${u(8)} ${u(9)}` }}>
@@ -223,7 +264,9 @@ export function StatsCard({ weak, onPress }) {
         </span>
         <span className="mt-auto flex items-center justify-center rounded-full" style={{ height: u(21), padding: `0 ${u(10)}`, gap: u(5), background: 'var(--c-A58FD3,#A58FD3)' }}>
           <MiniBars />
-          <span style={{ fontSize: u(12.5), color: '#fff' }}>취약 단어 {weak}개</span>
+          <motion.span key={dir ? fx.id : 'n'} initial={dir ? { y: u(dir * 9), opacity: 0 } : false} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
+            <span style={{ fontSize: u(12.5), color: '#fff' }}>취약 단어 {weak}개</span>
+          </motion.span>
         </span>
       </span>
     </Slab>

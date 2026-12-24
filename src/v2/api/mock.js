@@ -76,7 +76,13 @@ function home(s) {
     stats: { weak_count: 5 },                   // 보카 통계 카드: 취약 단어 수
     gift: { ends_at: inDays(21, 19) },          // 선물상자(이벤트) 마감 — 없으면 null
   }
-  base.streak.farm = farmWeek(s === 'cleared')
+  base.streak.farm = farmWeek(s === 'cleared' || !!store.studied)
+  // 더미로 학습을 한 번 마친 뒤 — 홈의 변화 연출을 볼 수 있게 값이 늘어난다
+  if (store.studied) {
+    base.today = { review_due: 6, review_done: 6, new_target: 5, new_done: 5, cleared: true }
+    base.streak = { ...base.streak, days: 7, best: 7, studied_today: true }
+    base.stats = { weak_count: 7 }
+  }
   if (s.startsWith('veteran')) return veteranHome(base)
   if (s === 'empty') return { ...base, today: { review_due: 0, review_done: 0, new_target: 0, new_done: 0, cleared: false }, streak: { ...base.streak, days: 0, week: [0, 0, 0, 0, 0, 0, 0] }, daily: { done: 0, target: 10 }, stats: { weak_count: 0 }, gift: null }
   if (s === 'cleared') return { ...base, today: { review_due: 6, review_done: 6, new_target: 5, new_done: 5, cleared: true }, streak: { ...base.streak, days: 7, studied_today: true }, daily: { done: 10, target: 10 } }
@@ -375,6 +381,9 @@ const V1 = {
 }
 
 const delay = (v) => new Promise((r) => setTimeout(() => r(v), 120))
+
+/** 더미에서 학습을 마쳤다 — 다음 /home 부터 오늘 값이 늘어난다 */
+export const mockStudyDone = () => { store.studied = true }
 
 /** 더미 응답. 없는 경로는 null(호출 측에서 '더미 없음' 오류로 처리). */
 export function mockV2(path, method, params) {

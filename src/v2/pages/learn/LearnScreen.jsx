@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useOverlay } from '../../overlay'
-import { MOCK_ON } from '../../api/mock'
+import { MOCK_ON, mockStudyDone } from '../../api/mock'
 import { speakWord, speakText, wordSay, meaningSay, prefetchSay } from '../../lib/tts'
 import { feel } from '../../lib/feel'
 import { marked, rectOf } from '../../../dom/measure'
@@ -788,7 +788,7 @@ export default function LearnScreen() {
     let r = null
     if (sidRef.current) {
       try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null) } catch { /* 결과 화면은 그대로 보여 준다 */ }
-    } else if (MOCK_ON) setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) // 더미: 보석·업적 장면 확인용
+    } else if (MOCK_ON) { mockStudyDone(); setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) } // 더미: 보석·업적 장면 확인용
     // 연속 학습 — 이번 학습으로 오늘 연속 기록을 채웠으면 농장에 물 주기(더미 모드는 늘 보여 준다).
     // 서버 결과(streak.qualified_now)를 먼저 믿고, 없으면 시작 때 받아 둔 홈 상태(studied_today)로 판단한다.
     const b = homeBefore.current
