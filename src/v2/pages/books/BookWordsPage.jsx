@@ -11,6 +11,7 @@ import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
+import { sensesOf } from './senses'
 import gem from '../../assets/hv/profile/ic_gem.webp'
 import { useBackHandler } from '../../lib/back'
 
@@ -59,9 +60,14 @@ function WordRow({ w, last, right, dim }) {
     <div className="relative flex items-center" style={{ minHeight: u(50), padding: `${u(7)} ${u(14)} ${u(7)} ${u(16)}`, gap: u(10) }}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate" style={{ fontSize: u(16.5), lineHeight: 1.2, color: dim ? 'var(--c-9C8A7C,#9C8A7C)' : INK }}>{w.word}</span>
-        <span className="flex min-w-0 items-center" style={{ marginTop: u(2), gap: u(8) }}>
-          {w.pos && <span className="hv-body shrink-0" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{w.pos}</span>}
-          <span className="hv-body min-w-0 truncate" style={{ fontSize: u(12.5), color: dim ? 'var(--c-B3A497,#B3A497)' : 'var(--c-6E5A4E,#6E5A4E)' }}>{w.meaning}</span>
+        {/* [품사] 뜻 [품사] 뜻 — 한 줄에 다 안 들어가면 품사 단위로 줄을 바꾼다 */}
+        <span className="flex min-w-0 flex-wrap items-center" style={{ marginTop: u(2), columnGap: u(10), rowGap: u(3) }}>
+          {sensesOf(w).map((x) => (
+            <span key={x.pos} className="flex min-w-0 items-center" style={{ maxWidth: '100%', gap: u(6) }}>
+              {x.pos && <span className="hv-body shrink-0" style={{ padding: `${u(2)} ${u(8)}`, borderRadius: u(7), background: 'var(--c-F3E6D2,#F3E6D2)', border: `${u(1.2)} solid var(--c-E6D5BC,#E6D5BC)`, fontSize: u(12.5), color: 'var(--c-7A6253,#7A6253)' }}>{x.pos}</span>}
+              <span className="hv-body min-w-0 truncate" style={{ fontSize: u(12.5), color: dim ? 'var(--c-B3A497,#B3A497)' : 'var(--c-6E5A4E,#6E5A4E)' }}>{x.meaning}</span>
+            </span>
+          ))}
         </span>
       </div>
       {right}
@@ -139,7 +145,7 @@ function BookSettingsSheet({ book, close, onDeleted }) {
           <Img src={coverSrc(book.cover)} w={64} />
           <p style={{ marginTop: u(10), fontSize: u(18) }}>{book.title}</p>
           <p className="hv-body break-keep" style={{ marginTop: u(8), fontSize: u(13.5), lineHeight: 1.55, color: SUB }}>
-            다른 단어장에 없는 단어는 학습 기록도 함께 지워져요.<br />지운 단어장은 되돌릴 수 없어요.
+            여기에만 있는 단어는 기록까지 완전히 지워져요.
           </p>
         </div>
       </SheetFrame>

@@ -226,7 +226,6 @@ export default function SettingsPage({ close }) {
         {/* 기타 */}
         <Panel style={{ width: COL, marginTop: u(12) }}>
           <SectionHead title="기타" />
-          <Row title="고객지원" onPress={support} />
           <Row title="별점·리뷰 남기기" onPress={review} />
           <Row title="라이선스" sub="소리·글꼴·사전 데이터·오픈소스 출처" onPress={sheet(LicenseSheet, '라이선스')} last />
         </Panel>
