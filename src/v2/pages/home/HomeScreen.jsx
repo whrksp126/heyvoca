@@ -93,7 +93,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const settingsData = useSettings().data
   const sentenceOn = settingsData?.study?.sentence === true
   // 학습하고 돌아오면 바뀐 값을 연출 — 새단장 선물·선물 상자·시트가 떠 있으면 끝난 뒤에
-  const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdOthers || !!opening, isBusy: () => ov.depth() > 0 })
+  const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdFx || !!opening, isBusy: () => ov.depth() > 0 })
   const today = seen ? { review_done: seen.reviewDone, review_due: seen.reviewDue, new_done: seen.newDone, new_target: seen.newTarget } : h.today
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })

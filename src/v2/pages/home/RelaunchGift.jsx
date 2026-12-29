@@ -130,6 +130,8 @@ function ConvertSheet({ data, close, onDone }) {
 
 const noticed = () => { try { return localStorage.getItem(NOTICE_KEY) === '1' } catch { return false } }
 
+let checked = false // 앱을 켠 뒤 선물이 있는지 한 번이라도 확인했나
+
 /**
  * 기존 사용자 새단장 선물.
  * 홈에 처음 들어오면 안내 시트(한 번) → 바꿀 아이템이 있으면 바로 환산 시트 → 받기(보석이 날아감)
@@ -157,6 +159,7 @@ export function useRelaunchGift(skip) {
     if (skip) return undefined
     let alive = true; let t = null
     getRelaunch().then((d) => {
+      checked = true
       if (!alive) return
       if (!d?.show) { setLoaded(true); return }
       const step = d.step || (d.convert_gem > 0 ? 'convert' : 'gift')
@@ -197,5 +200,6 @@ export function useRelaunchGift(skip) {
       )}
     </AnimatePresence>
   )
-  return { badge: !!data && data.step === 'gift', pending: !!data, holdOthers: !loaded || busy || !!fly, open, layer }
+  // holdFx: 홈 숫자 연출을 미룰지 — 첫 확인 뒤로는 홈에 올 때마다 하는 재확인을 기다리지 않는다
+  return { badge: !!data && data.step === 'gift', pending: !!data, holdOthers: !loaded || busy || !!fly, holdFx: (!loaded && !checked) || busy || !!fly, open, layer }
 }

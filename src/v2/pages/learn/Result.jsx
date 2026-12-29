@@ -5,6 +5,7 @@ import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { Confetti, TONES, unitPx } from './fx'
+import { scoreOf } from './score'
 import SpriteActor from '../common/SpriteActor'
 import icSprout from '../../assets/hv/learn/ic_sprout.webp'
 import flame from '../../assets/hv/streak/flame.webp'
@@ -16,26 +17,6 @@ const SUB = 'var(--c-8C7466,#8C7466)'
 const PASTEL = ['var(--c-FFB5A7,#FFB5A7)', 'var(--c-FFE29A,#FFE29A)', 'var(--c-B5E2D0,#B5E2D0)', 'var(--c-A8D8F0,#A8D8F0)', 'var(--c-CDB4DB,#CDB4DB)', 'var(--c-FFC8DD,#FFC8DD)', 'var(--c-BDE0A8,#BDE0A8)', 'var(--c-FFD0A0,#FFD0A0)']
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-
-/** 단어별 집계 → 특별 표시(취약 · 완벽 암기 · 힌트 도움). 평범한 단어는 표시 없음. */
-function summarize(answers) {
-  const map = new Map()
-  answers.forEach((a) => (a.items || []).forEach(({ w, ok }) => {
-    const r = map.get(w.word) || { w, seen: 0, wrong: 0, hinted: false }
-    r.seen += 1
-    if (!ok) r.wrong += 1
-    if (a.hint) r.hinted = true
-    map.set(w.word, r)
-  }))
-  return [...map.values()].map((r) => {
-    const ok = r.wrong === 0
-    let badge = null
-    if (!ok) badge = 'weak'
-    else if (r.hinted) badge = 'hint'
-    else if (r.seen >= 2) badge = 'master'
-    return { ...r, ok, badge }
-  })
-}
 
 const BADGE = {
   weak: { label: '취약', bg: 'var(--c-FFE3DE,#FFE3DE)', edge: 'var(--c-F0A99C,#F0A99C)', ink: 'var(--c-C24A3A,#C24A3A)' },
@@ -314,13 +295,12 @@ function Badge({ kind, delay }) {
 
 function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
   const isNew = mode === 'new'
+  const score = scoreOf(answers) // 복습(다시 풀기)은 빼고 처음 풀 때만
   // 신규 학습은 채점 표시 없이 '새로 배움 / 이미 알아요'만
   const words = isNew
     ? [...learned.map((w) => ({ w, badge: 'learned' })), ...known.map((w) => ({ w, badge: 'known' }))]
-    : summarize(answers)
-  const total = answers.length
-  const right = answers.filter((a) => a.kind === 'correct').length
-  const rate = total ? Math.round((right / total) * 100) : 0
+    : score.words
+  const { total, right, rate } = score
   const rowAt = (i) => 0.55 + i * 0.14
   const [showBtns, setShowBtns] = useState(false)
   useEffect(() => { const t = setTimeout(() => setShowBtns(true), (0.65 + words.length * 0.14) * 1000); return () => clearTimeout(t) }, [words.length])
@@ -340,7 +320,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
             </>
           ) : (
             <>
-              <Stat label="맞힌 문제" value={right} suffix={` / ${total}`} delay={0.2} />
+              <Stat label="맞힌 단어" value={right} suffix={` / ${total}`} delay={0.2} />
               <Stat label="정답률" value={rate} suffix="%" delay={0.28} />
             </>
           )}
@@ -396,15 +376,13 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
  */
 export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward, farm }) {
   const [step, setStep] = useState(0)
-  const total = answers.length
-  const right = answers.filter((a) => a.kind === 'correct').length
-  const rate = total ? Math.round((right / total) * 100) : 0
+  const { total, right, rate } = scoreOf(answers)
   const perfect = right === total
   const isNew = mode === 'new'
   const title = isNew ? '다 배웠어요!' : perfect ? '완벽해요!' : rate >= 60 ? '잘했어요!' : '수고했어요!'
   const summary = isNew
     ? (learned.length ? `새 단어 ${learned.length}개를 배웠어요!${known.length ? `\n이미 알던 단어도 ${known.length}개!` : ''}` : `${known.length}개 모두 이미 알고 있었어요!`)
-    : perfect ? `실수 0회!\n${total}문제를 모두 맞혔어요!` : `${total}문제 중 ${right}문제 정답!\n틀린 단어도 끝까지 복습했어요.`
+    : perfect ? `실수 0회!\n단어 ${total}개를 모두 맞혔어요!` : `단어 ${total}개 중 ${right}개 정답!\n틀린 단어도 끝까지 복습했어요.`
   // farm: { before, after, days } — 오늘 첫 학습으로 연속 기록을 채웠을 때만 물 주기 장면을 끼운다
   const gemBefore = reward?.gem?.before ?? 0
   const gemUp = Math.max(0, (reward?.gem?.after ?? 0) - gemBefore)

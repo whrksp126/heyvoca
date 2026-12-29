@@ -1,3 +1,4 @@
+import { canHint, givenCount } from './score'
 import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
@@ -446,13 +447,8 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
   const chars = [...ans]
   const n = chars.length
   const slots = chars.map((c) => isSlot(c, ja))
-  // 앞 글자 1~2개는 미리 채워 둔다(쓰는 칸 기준)
-  const given = (() => {
-    const want = slots.filter(Boolean).length <= 4 ? 1 : 2
-    let seen = 0
-    for (let i = 0; i < n; i++) { if (slots[i]) seen += 1; if (seen === want) return i + 1 }
-    return 0
-  })()
+  // 앞 글자 1~2개는 미리 채워 둔다(쓰는 칸 기준, 한 글자 답은 비워 둔다)
+  const given = givenCount(slots)
   const [letters, setLetters] = useState(() => chars.map((c, i) => (i < given || !slots[i] ? c : '')))
   const [hinted, setHinted] = useState(() => Array(n).fill(false))
   const [revealed, setRevealed] = useState(false)
@@ -478,7 +474,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
     unknown: () => { setRevealed(true); return { kind: 'unknown', items: [{ w: q.word, ok: false }] } },
     hint: () => {
       const i = letters.findIndex((c, k) => slots[k] && norm(c) !== norm(chars[k]))
-      if (i < 0 || hinted.filter(Boolean).length >= Math.max(1, Math.floor((slots.filter(Boolean).length - 1) / 3))) return false
+      if (i < 0 || !canHint(slots, given, hinted)) return false
       setLetters((l) => l.map((c, k) => (k === i ? chars[k] : c)))
       setHinted((h) => h.map((v, k) => (k === i ? true : v)))
       return `${i + 1}번째 글자를 채웠어요`

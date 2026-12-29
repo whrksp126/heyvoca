@@ -39,6 +39,7 @@ import { DUMMY_NEW, DUMMY_REVIEW } from './dummy'
 import { completeStudy, getNewCandidates, recordAnswer, recordsFlushed, startStudy } from '../../api/study'
 import { getHome } from '../../api/home'
 import { invalidateQuery } from '../../api'
+import { prefetchQuery } from '../../api/query'
 import { getSettings } from '../../api/settings'
 import { useMe } from '../../api/me'
 import { ComboWord, comboOf, unitPx } from './fx'
@@ -789,6 +790,9 @@ export default function LearnScreen() {
     if (sidRef.current) {
       try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null) } catch { /* 결과 화면은 그대로 보여 준다 */ }
     } else if (MOCK_ON) { mockStudyDone(); setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) } // 더미: 보석·업적 장면 확인용
+    // 홈에 돌아가자마자 바뀐 값이 보이게 결과 화면을 보는 동안 미리 받아 둔다
+    invalidateQuery(['v2', 'home'])
+    prefetchQuery(['v2', 'home'], getHome)
     // 연속 학습 — 이번 학습으로 오늘 연속 기록을 채웠으면 농장에 물 주기(더미 모드는 늘 보여 준다).
     // 서버 결과(streak.qualified_now)를 먼저 믿고, 없으면 시작 때 받아 둔 홈 상태(studied_today)로 판단한다.
     const b = homeBefore.current
@@ -804,7 +808,6 @@ export default function LearnScreen() {
         setFarm({ before: bf, after: af, days, prevDays: Math.max(0, days - 1) })
       }
     }
-    invalidateQuery(['v2', 'home'])
   }
 
   const leave = useCallback(() => {

@@ -5,8 +5,8 @@ import { feel, sfx, vibe } from '../../lib/feel'
 import { todayDone } from '../streak/StreakSheet'
 
 const KEY = 'hv2:homeSnap'
-const START = 550 // 카드 등장(pop)이 끝난 뒤
-const GAP = 380
+const START = 180 // 카드가 보이기 시작하면 바로(등장은 0.4초)
+const GAP = 160
 const FIELDS = { flame: ['days', 'lit'], daily: ['reviewDone', 'reviewDue', 'newDone', 'newTarget'], weak: ['weak'] }
 
 let mem = null
