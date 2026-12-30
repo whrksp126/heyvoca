@@ -61,12 +61,18 @@ export function trackSignUpIfNew(user) {
   trackEvent('sign_up', { method })
 }
 
+// ───────── 홈 CTA ─────────
+export const trackHomeStudyTap = (mode) => trackEvent('home_study_tap', { mode })
+
 // ───────── 학습 ─────────
 const TEST_TYPE = { review: 'today', new: 'plant', sentence: 'sentence' }
 export const trackStudyStart = (mode, wordCnt) => trackEvent('study_start', { test_type: TEST_TYPE[mode] || mode, word_cnt: wordCnt })
 
+/** 학습 도중(phase=play) 포기하고 나갈 때 */
+export const trackStudyAbandon = (mode, answeredCnt) => trackEvent('study_abandon', { test_type: TEST_TYPE[mode] || mode, answered_cnt: answeredCnt })
+
 /** 결과가 서버에 저장된 뒤. answers = 문제별 채점 결과(아는지 확인에서 모른 것은 세지 않는다) */
-export function trackStudyComplete(mode, answers, newWords) {
+export function trackStudyComplete(mode, answers, newWords, userId) {
   const graded = answers.filter((a) => a.items?.length && !(a.role === 'pretest' && a.items.some((x) => !x.ok)))
   const correct = graded.filter((a) => a.items.every((x) => x.ok)).length
   trackEvent('study_complete', {
@@ -74,6 +80,14 @@ export function trackStudyComplete(mode, answers, newWords) {
     correct_cnt: correct, incorrect_cnt: graded.length - correct,
   })
   if (newWords) trackEvent('new_word_complete', { word_cnt: newWords.learned.length, known_cnt: newWords.known.length })
+  // 계정당 첫 학습 완료 — 가입 → 첫 학습 퍼널
+  if (userId && !off()) {
+    const key = `hv_first_study:${userId}`
+    if (!localStorage.getItem(key)) {
+      localStorage.setItem(key, '1')
+      trackEvent('first_study_complete', { test_type: TEST_TYPE[mode] || mode })
+    }
+  }
 }
 
 // ───────── 상점(보석으로 사기) ─────────

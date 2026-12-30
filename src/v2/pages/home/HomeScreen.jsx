@@ -25,6 +25,7 @@ import checklist from '../../assets/hv/home/checklist.webp'
 import book from '../../assets/hv/home/book.webp'
 import icSentence from '../../assets/hv/learn/ic_sentence_study.webp'
 import { pushWidget } from '../../lib/widget'
+import { trackHomeStudyTap } from '../../lib/analytics'
 
 /** 실전 예문 학습 — 로고 오른쪽 아래 동그란 버튼(배운 단어의 예문으로 문장 완성) */
 function SentenceButton({ onPress, off }) {
@@ -84,7 +85,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdFx || shieldHold || !!opening, isBusy: () => ov.depth() > 0 })
   const today = seen ? { review_done: seen.reviewDone, review_due: seen.reviewDue, new_done: seen.newDone, new_target: seen.newTarget } : h.today
 
-  const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })
+  const study = (mode) => () => { trackHomeStudyTap(mode); navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } }) }
   const openSettings = () => ov.openFullSheet(({ close }) => <SettingsPage close={close} />, { title: '설정', bare: true })
   const me = useMe().data
   const openDict = (w = '') => ov.openFullSheet(({ close }) => <DictPage close={close} initialWord={w} />, { title: '단어 사전', bare: true })

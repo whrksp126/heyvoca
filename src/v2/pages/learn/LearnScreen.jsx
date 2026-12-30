@@ -25,7 +25,7 @@ import { recallApply } from '../../lib/recallSetting'
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
 import { buyShop } from '../../api/shop'
-import { trackShopBuy, trackStudyComplete, trackStudyStart } from '../../lib/analytics'
+import { trackShopBuy, trackStudyAbandon, trackStudyComplete, trackStudyStart } from '../../lib/analytics'
 import GemSheet from '../shop/GemSheet'
 import ShopPage from '../shop/ShopPage'
 import { setAfterBook } from '../../lib/afterBook'
@@ -790,7 +790,7 @@ export default function LearnScreen() {
     setPhase('done')
     let r = null
     if (sidRef.current) {
-      try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null) } catch { /* 결과 화면은 그대로 보여 준다 */ }
+      try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null, me?.id) } catch { /* 결과 화면은 그대로 보여 준다 */ }
     } else if (MOCK_ON) { mockStudyDone(); setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) } // 더미: 보석·업적 장면 확인용
     // 홈에 돌아가자마자 바뀐 값이 보이게 결과 화면을 보는 동안 미리 받아 둔다
     invalidateQuery(['v2', 'home'])
@@ -819,7 +819,10 @@ export default function LearnScreen() {
     else navigate('/v2', { replace: true })
   }, [location.state, navigate])
 
-  const askLeave = () => ov.openSheet(({ close }) => <ConfirmLeave close={close} onLeave={() => { close(); setTimeout(leave, 0) }} />, { title: '학습 그만하기', bare: true })
+  const askLeave = () => {
+    trackStudyAbandon(mode, answers.length)
+    ov.openSheet(({ close }) => <ConfirmLeave close={close} onLeave={() => { close(); setTimeout(leave, 0) }} />, { title: '학습 그만하기', bare: true })
+  }
   // 문제 유형 바꾸기 — 설정을 고치고, 채점 전이면 지금 문제부터 / 채점 뒤면 다음 문제부터 새 방향으로
   const changeQuiz = (patch) => {
     if (!patch) return
