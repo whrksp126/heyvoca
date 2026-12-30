@@ -97,20 +97,32 @@ struct Mood {
 struct StreakEntry: TimelineEntry {
   let date: Date
   let plan: DayPlan
-  var mood: Mood { Mood.pick(plan, hour: Calendar.current.component(.hour, from: date)) }
+  var theme: HeyTheme? = nil
+  var mood: Mood {
+    let m = Mood.pick(plan, hour: Calendar.current.component(.hour, from: date))
+    guard let t = theme else { return m }
+    return Mood(key: m.key, edge: t.mood(m.key, "edge") ?? m.edge, ink: t.mood(m.key, "ink") ?? m.ink, sky: t.mood(m.key, "sky") ?? m.sky)
+  }
 }
 
 struct StreakProvider: TimelineProvider {
   private var sample: StreakEntry {
     let ten = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: Date()) ?? Date()
-    return StreakEntry(date: ten, plan: DayPlan(n: 5, lit: true, cells: Array("SSSSSFF"), today: 4, special: ""))
+    return StreakEntry(date: ten, plan: DayPlan(n: 5, lit: true, cells: Array("SSSSSFF"), today: 4, special: ""), theme: HeyThemeStore.at(HeyWidgetStore.iso(ten), HeyThemeStore.load()))
+  }
+  private func entry(_ date: Date, _ payload: [String: Any], _ themes: [[String: Any]]) -> StreakEntry {
+    StreakEntry(date: date, plan: HeyWidgetStore.plan(payload, at: date), theme: HeyThemeStore.at(HeyWidgetStore.iso(date), themes))
   }
   func placeholder(in context: Context) -> StreakEntry { sample }
   func getSnapshot(in context: Context, completion: @escaping (StreakEntry) -> Void) {
-    completion(context.isPreview ? sample : StreakEntry(date: Date(), plan: HeyWidgetStore.plan(HeyWidgetStore.load(), at: Date())))
+    completion(context.isPreview ? sample : entry(Date(), HeyWidgetStore.load(), HeyThemeStore.load()))
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
     let payload = HeyWidgetStore.load()
+    HeyThemeStore.sync(base: payload["base"] as? String) { completion(timeline(payload)) }
+  }
+  private func timeline(_ payload: [String: Any]) -> Timeline<StreakEntry> {
+    let themes = HeyThemeStore.load()
     let now = Date(), cal = Calendar.current
     // 장면이 바뀌는 시각마다 한 칸 — 하루 치(6칸)만. 많이 만들면 확장 메모리 한도(30MB)에 가까워진다
     var dates = [now]
@@ -120,7 +132,8 @@ struct StreakProvider: TimelineProvider {
         if let t = cal.date(bySettingHour: h, minute: 0, second: 0, of: day), t > now { dates.append(t) }
       }
     }
-    completion(Timeline(entries: dates.prefix(6).map { StreakEntry(date: $0, plan: HeyWidgetStore.plan(payload, at: $0)) }, policy: .atEnd))
+    // 여섯 시간마다 다시 불려 새 시즌 디자인이 있는지 묻는다
+    return Timeline(entries: dates.prefix(6).map { entry($0, payload, themes) }, policy: .after(now.addingTimeInterval(6 * 3600)))
   }
 }
 
@@ -193,6 +206,7 @@ struct FlameCore: Shape {
 struct SlabBackground: View {
   let mood: Mood
   let wide: Bool
+  var theme: HeyTheme? = nil
   var body: some View {
     GeometryReader { g in
       let s = g.size.height / 158, h = g.size.height - 7 * s, w = g.size.width
@@ -207,8 +221,22 @@ struct SlabBackground: View {
   /// 위젯 크기에 맞춰 미리 잘라 둔 그림(design_refs/widget/export_assets.py).
   /// iOS 는 위젯 면적의 약 1.4배보다 큰 그림이 한 장이라도 있으면 위젯을 통째로 그리지 않는다 — 시뮬레이터에서는 드러나지 않는다.
   private func scene(_ w: CGFloat, _ h: CGFloat) -> some View {
-    Image((wide ? "w_bgm_" : "w_bgs_") + mood.key).resizable().keepColor().scaledToFill()
+    art(theme, wide ? "bgm" : "bgs", mood.key, asset: (wide ? "w_bgm_" : "w_bgs_") + mood.key).resizable().keepColor().scaledToFill()
       .frame(width: w, height: h, alignment: .bottom).clipped()
+  }
+}
+
+/// 시즌 장식 — 판 전체를 덮는 투명 그림(헤이 앞, 숫자 뒤)
+struct OverArt: View {
+  let entry: StreakEntry, wide: Bool
+  var body: some View {
+    if let u = entry.theme?.image(wide ? "overm" : "overs", entry.mood.key) {
+      GeometryReader { g in
+        let s = g.size.height / 158, h = g.size.height - 7 * s
+        Image(uiImage: u).resizable().keepColor().scaledToFill().frame(width: g.size.width, height: h)
+          .clipShape(RoundedRectangle(cornerRadius: 23 * s, style: .continuous))
+      }
+    }
   }
 }
 
@@ -220,7 +248,8 @@ struct CountView: View {
     let m = entry.mood, lit = entry.plan.lit
     HStack(spacing: size * 0.08) {
       if flame {
-        if lit { Image("w_flame").resizable().keepColor().scaledToFit().frame(height: size * 1.02) }
+        if lit { art(entry.theme, "flame", asset: "w_flame").resizable().keepColor().scaledToFit().frame(height: size * 1.02) }
+        else if let off = entry.theme?.image("flame_off") { Image(uiImage: off).resizable().keepColor().scaledToFit().frame(height: size * 1.06) }
         else {
           ZStack {
             Flame().fill(Color(hex: m.sky)); Flame().stroke(Color(hex: m.ink), style: StrokeStyle(lineWidth: size * 0.09, lineJoin: .round))
@@ -228,19 +257,21 @@ struct CountView: View {
           }.frame(width: size * 0.9, height: size * 1.06)
         }
       }
-      Image(uiImage: outlinedText("\(entry.plan.n)일", size: size, fill: lit ? 0xFFFFFF : m.sky, stroke: lit ? 0xEE8A3C : m.ink)).keepColor()
+      Image(uiImage: outlinedText("\(entry.plan.n)일", size: size, fill: lit ? entry.theme?.color("lit", "fill")?.rgb ?? 0xFFFFFF : m.sky, stroke: lit ? entry.theme?.color("lit", "edge")?.rgb ?? 0xEE8A3C : m.ink)).keepColor()
     }
   }
 }
 
 struct HeyFigure: View {
-  let key: String, scale: CGFloat, height: CGFloat, wideWidth: CGFloat
+  let entry: StreakEntry, size: String, unit: CGFloat, height: CGFloat, wideWidth: CGFloat
   var body: some View {
     // 엎드린 두 장면은 가로로 넓다
-    let lying = key == "evening" || key == "sleep"
-    Image("w_hey_" + key).resizable().keepColor().scaledToFit()
+    let key = entry.mood.key, lying = key == "evening" || key == "sleep"
+    let a = entry.theme?.adjust(size, "hey") ?? HeyTheme.Adjust(), scale = unit * a.s
+    art(entry.theme, "hey", key, asset: "w_hey_" + key).resizable().keepColor().scaledToFit()
       .frame(width: lying ? wideWidth * scale : nil, height: lying ? nil : height * scale)
-      .padding(.bottom, (lying ? 11 : 8.5) * scale)
+      .padding(.bottom, (lying ? 11 : 8.5) * unit)
+      .offset(x: a.x * unit, y: a.y * unit)
   }
 }
 
@@ -250,10 +281,12 @@ struct SmallView: View {
     GeometryReader { g in
       let s = g.size.height / 158
       ZStack {
-        HeyFigure(key: entry.mood.key, scale: s, height: 111, wideWidth: 136).padding(.trailing, 5 * s)
+        HeyFigure(entry: entry, size: "small", unit: s, height: 111, wideWidth: 136).padding(.trailing, 5 * s)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        CountView(entry: entry, size: (entry.plan.n >= 1000 ? 23 : 27) * s, flame: true).padding(.leading, 9 * s).padding(.top, 7 * s)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        OverArt(entry: entry, wide: false)
+        let a = entry.theme?.adjust("small", "count") ?? HeyTheme.Adjust()
+        if a.s > 0 { CountView(entry: entry, size: (entry.plan.n >= 1000 ? 23 : 27) * s * a.s, flame: true).offset(x: a.x * s, y: a.y * s).padding(.leading, 9 * s).padding(.top, 7 * s)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
       }
     }
   }
@@ -261,19 +294,23 @@ struct SmallView: View {
 
 struct WeekRow: View {
   let entry: StreakEntry, s: CGFloat
+  private func tone(_ part: String, _ hex: UInt32, _ alpha: Double = 1) -> Color {
+    let c = entry.theme?.color("week", part) ?? (hex, alpha)
+    return Color(hex: c.0).opacity(c.1)
+  }
   var body: some View {
     HStack(spacing: s) {
       ForEach(0..<7, id: \.self) { i in
         let today = i == entry.plan.today
         VStack(spacing: 3 * s) {
-          Text(dow(i)).font(Font(jua(12 * s))).foregroundColor(today ? .white : Color(hex: 0x5B3A30).opacity(0.7))
-            .frame(width: 17 * s, height: 17 * s).background(Circle().fill(today ? Color(hex: 0xF5832F) : .clear))
+          Text(dow(i)).font(Font(jua(12 * s))).foregroundColor(today ? .white : tone("text", 0x5B3A30, 0.7))
+            .frame(width: 17 * s, height: 17 * s).background(Circle().fill(today ? tone("accent", 0xF5832F) : .clear))
           mark(i, today).frame(width: 23 * s, height: 25 * s)
         }.frame(width: 24 * s)
       }
     }
     .padding(.horizontal, 6 * s).padding(.top, 5 * s).padding(.bottom, 6 * s)
-    .background(RoundedRectangle(cornerRadius: 14 * s, style: .continuous).fill(Color(hex: 0xFFFDF8).opacity(0.9)))
+    .background(RoundedRectangle(cornerRadius: 14 * s, style: .continuous).fill(tone("bg", 0xFFFDF8, 0.9)))
   }
   private func dow(_ i: Int) -> String {
     let d = Calendar.current.date(byAdding: .day, value: i - entry.plan.today, to: entry.date) ?? entry.date
@@ -281,13 +318,13 @@ struct WeekRow: View {
   }
   @ViewBuilder private func mark(_ i: Int, _ today: Bool) -> some View {
     let c = entry.plan.cells[i]
-    if c == "S" { Image("w_flame").resizable().keepColor().scaledToFit() }
-    else if c == "P" { Image("w_shield").resizable().keepColor().scaledToFit() }
-    else if i == 6 { Image("w_gift").resizable().keepColor().scaledToFit() }
+    if c == "S" { art(entry.theme, "flame", asset: "w_flame").resizable().keepColor().scaledToFit() }
+    else if c == "P" { art(entry.theme, "shield", asset: "w_shield").resizable().keepColor().scaledToFit() }
+    else if i == 6 { art(entry.theme, "gift", asset: "w_gift").resizable().keepColor().scaledToFit() }
     else {
       ZStack {
         Flame().fill(Color.white.opacity(today ? 1 : 0.55))
-        Flame().stroke(today ? Color(hex: 0xF5832F) : Color(hex: 0xB79A86).opacity(0.6),
+        Flame().stroke(today ? tone("accent", 0xF5832F) : tone("empty", 0xB79A86, 0.6),
                        style: StrokeStyle(lineWidth: 2 * s, lineJoin: .round, dash: today ? [3.3 * s, 2.5 * s] : []))
       }.padding(s)
     }
@@ -300,11 +337,13 @@ struct MediumView: View {
     GeometryReader { g in
       let s = min(g.size.height / 158, g.size.width / 334)
       ZStack {
-        HeyFigure(key: entry.mood.key, scale: s, height: 128, wideWidth: 122).padding(.trailing, 8 * s)
+        HeyFigure(entry: entry, size: "medium", unit: s, height: 128, wideWidth: 122).padding(.trailing, 8 * s)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        OverArt(entry: entry, wide: true)
+        let a = entry.theme?.adjust("medium", "count") ?? HeyTheme.Adjust(), b = entry.theme?.adjust("medium", "week") ?? HeyTheme.Adjust()
         VStack(alignment: .leading, spacing: 5 * s) {
-          CountView(entry: entry, size: 38 * s, flame: false).padding(.leading, -3 * s)
-          WeekRow(entry: entry, s: s)
+          if a.s > 0 { CountView(entry: entry, size: 38 * s * a.s, flame: false).padding(.leading, -3 * s).offset(x: a.x * s, y: a.y * s) }
+          if b.s > 0 { WeekRow(entry: entry, s: s * b.s).offset(x: b.x * s, y: b.y * s) }
         }
         .padding(.leading, 13 * s).padding(.bottom, 7 * s)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -318,11 +357,12 @@ struct MediumView: View {
 @available(iOSApplicationExtension 16.0, iOS 16.0, *)
 struct LockRectView: View {
   let plan: DayPlan
+  var theme: HeyTheme? = nil
   var body: some View {
     GeometryReader { g in
       let s = min(g.size.width / 162, g.size.height / 66)
       HStack(spacing: 8 * s) {
-        Image("w_glyph").resizable().scaledToFit().frame(height: 56 * s)
+        art(theme, "lock_hey", asset: "w_glyph").resizable().scaledToFit().frame(height: 56 * s)
         VStack(alignment: .leading, spacing: 3 * s) {
           Text("\(plan.n)일").font(Font(jua(25 * s))).lineLimit(1)
           HStack(spacing: 2 * s) {
@@ -334,7 +374,8 @@ struct LockRectView: View {
     }
   }
   @ViewBuilder private func mark(_ c: Character, _ s: CGFloat) -> some View {
-    if c == "S" || c == "P" { Flame().fill(.white) }
+    if let u = theme?.image(c == "S" || c == "P" ? "lock_on" : c == "T" ? "lock_today" : "lock_off") { Image(uiImage: u).resizable().scaledToFit() }
+    else if c == "S" || c == "P" { Flame().fill(.white) }
     else if c == "T" { Flame().stroke(.white, style: StrokeStyle(lineWidth: 1.5 * s, dash: [2.4 * s, 1.7 * s])).padding(0.5 * s) }
     else { Flame().fill(Color.white.opacity(0.28)) }
   }
@@ -343,6 +384,7 @@ struct LockRectView: View {
 @available(iOSApplicationExtension 16.0, iOS 16.0, *)
 struct LockCircleView: View {
   let plan: DayPlan
+  var theme: HeyTheme? = nil
   var body: some View {
     GeometryReader { g in
       let s = min(g.size.width, g.size.height) / 68
@@ -350,7 +392,8 @@ struct LockCircleView: View {
         ForEach(0..<7, id: \.self) { i in ring(i, s) }
         VStack(spacing: s) {
           Group {
-            if plan.lit { Flame().fill(.white) }
+            if let u = theme?.image(plan.lit ? "lock_on" : "lock_today") { Image(uiImage: u).resizable().scaledToFit() }
+            else if plan.lit { Flame().fill(.white) }
             else { Flame().stroke(.white, style: StrokeStyle(lineWidth: 1.7 * s, dash: [3 * s, 2.2 * s])) }
           }.frame(width: 16 * s, height: 20 * s)
           Text("\(plan.n)").font(Font(jua((plan.n >= 1000 ? 16 : plan.n >= 100 ? 19 : 23) * s))).lineLimit(1)
@@ -385,8 +428,8 @@ struct HeyStreakView: View {
   var body: some View { content.accessibilityElement(children: .ignore).accessibilityLabel(spoken) }
 
   @ViewBuilder private var content: some View {
-    if #available(iOSApplicationExtension 16.0, iOS 16.0, *), family == .accessoryRectangular { bare(LockRectView(plan: entry.plan)) }
-    else if #available(iOSApplicationExtension 16.0, iOS 16.0, *), family == .accessoryCircular { bare(LockCircleView(plan: entry.plan)) }
+    if #available(iOSApplicationExtension 16.0, iOS 16.0, *), family == .accessoryRectangular { bare(LockRectView(plan: entry.plan, theme: entry.theme)) }
+    else if #available(iOSApplicationExtension 16.0, iOS 16.0, *), family == .accessoryCircular { bare(LockCircleView(plan: entry.plan, theme: entry.theme)) }
     else if #available(iOSApplicationExtension 16.0, iOS 16.0, *), family == .accessoryInline {
       bare(Label("\(entry.plan.n)일 연속", systemImage: entry.plan.lit ? "flame.fill" : "flame"))
     }
@@ -394,8 +437,8 @@ struct HeyStreakView: View {
     else { slab(SmallView(entry: entry), wide: false) }
   }
   @ViewBuilder private func slab<V: View>(_ v: V, wide: Bool) -> some View {
-    if #available(iOSApplicationExtension 17.0, iOS 17.0, *) { v.containerBackground(for: .widget) { SlabBackground(mood: entry.mood, wide: wide) } }
-    else { v.background(SlabBackground(mood: entry.mood, wide: wide)) }
+    if #available(iOSApplicationExtension 17.0, iOS 17.0, *) { v.containerBackground(for: .widget) { SlabBackground(mood: entry.mood, wide: wide, theme: entry.theme) } }
+    else { v.background(SlabBackground(mood: entry.mood, wide: wide, theme: entry.theme)) }
   }
   @ViewBuilder private func bare<V: View>(_ v: V) -> some View {
     if #available(iOSApplicationExtension 17.0, iOS 17.0, *) { v.containerBackground(for: .widget) { Color.clear } } else { v }

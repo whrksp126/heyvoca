@@ -1,9 +1,11 @@
 // 홈 화면·잠금 화면 위젯 — 연속 학습 내용을 네이티브(HeyWidget)에 보내고, 위젯이 놓였는지 묻는다.
 import { NativeModules } from 'react-native'
+import { backendUrl } from '../../webutils/common'
 import { buildWidgetPlan } from './widgetPlan'
 
 const native = () => NativeModules.HeyWidget
-const send = (data) => { try { native()?.update(JSON.stringify({ kind: 'streak', data })) } catch { /* 위젯은 앱 사용을 막지 않는다 */ } }
+// base — 위젯이 시즌 디자인을 직접 받아 올 서버
+const send = (data) => { try { native()?.update(JSON.stringify({ kind: 'streak', base: backendUrl, data })) } catch { /* 위젯은 앱 사용을 막지 않는다 */ } }
 
 /** 연속 학습(/v2/home 의 streak)이 바뀔 때마다 보낸다 */
 export function pushWidget(streak) {

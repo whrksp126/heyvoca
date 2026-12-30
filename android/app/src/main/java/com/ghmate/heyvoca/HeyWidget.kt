@@ -40,6 +40,9 @@ object HeyWidgetStore {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
   }
 
+  /** 시즌 디자인을 받아 올 서버 — 앱이 내용과 함께 적어 둔다 */
+  fun base(ctx: Context): String = load(ctx).optString("base")
+
   private fun load(ctx: Context): JSONObject =
     try { JSONObject(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
 
@@ -74,6 +77,7 @@ object HeyWidgetStore {
   fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray, wide: Boolean) {
     if (ids.isEmpty()) return
     val p = plan(ctx)
+    val theme = HeyWidgetTheme.today(ctx)
     val open = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: Intent(ctx, MainActivity::class.java)
     open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
     val pi = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -87,7 +91,7 @@ object HeyWidgetStore {
       // 그림이 너무 크면 시스템이 거절한다 — 가로 1200px 을 넘지 않게
       val px = min(min(density, 3f), 1200f / w)
       val views = RemoteViews(ctx.packageName, R.layout.widget_streak)
-      views.setImageViewBitmap(R.id.widget_art, HeyWidgetArt.draw(ctx, p, wide, w, h, px, corner))
+      views.setImageViewBitmap(R.id.widget_art, HeyWidgetArt.draw(ctx, p, wide, w, h, px, corner, theme))
       views.setContentDescription(R.id.widget_art, "연속 학습 ${p.n}일, " + if (p.lit) "오늘 학습 완료" else "오늘 아직 학습 전")
       views.setOnClickPendingIntent(R.id.widget_root, pi)
       mgr.updateAppWidget(id, views)
@@ -112,6 +116,8 @@ object HeyWidgetStore {
 abstract class HeyBaseWidget(private val wide: Boolean) : AppWidgetProvider() {
   override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
     HeyWidgetStore.render(context, appWidgetManager, appWidgetIds, wide)
+    // 30분마다 불린다 — 새 시즌 디자인이 있는지 묻고(한 시간에 한 번), 받았으면 다시 그린다
+    if (HeyWidgetTheme.due(context)) { val hold = goAsync(); HeyWidgetTheme.sync(context) { try { hold?.finish() } catch (e: Exception) { /* 이미 끝남 */ } } }
   }
   override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
     HeyWidgetStore.render(context, appWidgetManager, intArrayOf(appWidgetId), wide)
@@ -141,6 +147,7 @@ class HeyWidgetModule(private val ctx: ReactApplicationContext) : ReactContextBa
       JSONObject(json)
       HeyWidgetStore.save(ctx, json)
       HeyWidgetStore.refreshAll(ctx)
+      if (HeyWidgetTheme.due(ctx)) HeyWidgetTheme.sync(ctx) {}
     } catch (e: Exception) { /* 위젯 갱신 실패는 앱 사용을 막지 않는다 */ }
   }
 
