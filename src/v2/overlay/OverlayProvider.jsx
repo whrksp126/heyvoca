@@ -78,7 +78,8 @@ export default function OverlayProvider({ children }) {
 
   const closeTop = useCallback(() => {
     const top = stackRef.current[stackRef.current.length - 1]
-    if (top) close(top.id)
+    // 닫으면 안 되는 시트는 휴대폰 뒤로가기에도 그대로 둔다
+    if (top && top.options?.dismissible !== false) close(top.id)
   }, [close])
 
   const closeAll = useCallback(() => {

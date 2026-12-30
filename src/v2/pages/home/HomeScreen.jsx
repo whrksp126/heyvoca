@@ -11,11 +11,10 @@ import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings, invalidateQuery } from '../../api'
 import { useBackHandler } from '../../lib/back'
 import StreakSheet, { GiftOpen, giftImg, openGiftReward } from '../streak/StreakSheet'
-import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
-import { feel } from '../../lib/feel'
 import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
 import { useRelaunchGift } from './RelaunchGift'
+import { useShieldUse } from './ShieldUse'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE, padTop, padBot } from './scale'
 import { MOCK_HOME } from './mock'
@@ -52,28 +51,15 @@ const pop = (i) => ({
  */
 export default function HomeScreen({ home, openSettingsOnMount = false, openOnMount = null }) {
   const relaunchGift = useRelaunchGift(!!(openOnMount || openSettingsOnMount))
-  // 알림 권장 시트는 새단장 안내·아이템 바꾸기·보석 연출이 끝난 뒤에
-  useNotifPrompt(!!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers)
+  // 쉬었던 날을 보호권으로 채웠으면 — 새단장 안내가 끝난 뒤 시트로 알린다
+  const shieldHold = useShieldUse(home?.streak, relaunchGift.holdOthers)
+  // 알림 권장 시트는 새단장 안내·아이템 바꾸기·보석 연출·보호권 안내가 끝난 뒤에
+  useNotifPrompt(!!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers || shieldHold)
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
   // 홈 화면 위젯(앱) — 연속 기록이 바뀔 때마다 보낸다
   useEffect(() => { if (home) pushWidget(home) }, [home?.streak?.days, home?.streak?.studied_today]) // eslint-disable-line react-hooks/exhaustive-deps
-  // 보호권이 빈 날을 대신 채웠으면(서버가 자동 사용) — 홈에 처음 들어올 때 방패가 불꽃을 지키는 장면을 한 번 보여 준다
-  useEffect(() => {
-    const days = home?.streak?.farm?.days
-    if (!Array.isArray(days)) return
-    const KEY = 'hv2:shieldSeen'
-    let seen = []
-    try { seen = JSON.parse(localStorage.getItem(KEY) || '[]') } catch { /* noop */ }
-    const recent = Date.now() - 3 * 86400000
-    const fresh = days.filter((d) => d.state === 'protected' && !seen.includes(d.date) && new Date(`${d.date}T23:59:59`).getTime() >= recent)
-    if (!fresh.length) return
-    try { localStorage.setItem(KEY, JSON.stringify([...seen, ...fresh.map((d) => d.date)].slice(-30))) } catch { /* noop */ }
-    preloadShieldFx()
-    const t = setTimeout(() => { feel.shield(); playShieldFx('streak', '보호권이 불꽃을 지켰어요!') }, 700)
-    return () => clearTimeout(t)
-  }, [home?.streak?.farm?.days]) // eslint-disable-line react-hooks/exhaustive-deps
   // 받을 선물 — 3·5·7일째에 학습을 마치면 로고 오른쪽에 상자가 나타난다. 누르면 그 자리에서 연다
   // 앞 7일에서 못 연 선물(late_gift)이 있으면 그것부터
   const lateGift = h.streak?.farm?.late_gift || null
@@ -93,7 +79,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const settingsData = useSettings().data
   const sentenceOn = settingsData?.study?.sentence === true
   // 학습하고 돌아오면 바뀐 값을 연출 — 새단장 선물·선물 상자·시트가 떠 있으면 끝난 뒤에
-  const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdFx || !!opening, isBusy: () => ov.depth() > 0 })
+  const { values: seen, fx } = useHomeChanges(home, settingsData?.learning_lang, { hold: relaunchGift.holdFx || shieldHold || !!opening, isBusy: () => ov.depth() > 0 })
   const today = seen ? { review_done: seen.reviewDone, review_due: seen.reviewDue, new_done: seen.newDone, new_target: seen.newTarget } : h.today
 
   const study = (mode) => () => navigate(`/v2/study?mode=${mode}`, { state: { fromHome: true } })

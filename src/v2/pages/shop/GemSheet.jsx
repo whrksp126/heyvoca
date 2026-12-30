@@ -6,6 +6,8 @@ import { v2Fetch } from '../../api/client'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u } from '../home/scale'
 import { SheetFrame } from '../common/Sheet'
+import { playGemFly } from '../common/GemFlyFx'
+import { MOCK_ON } from '../../api/mock'
 import postMessageManager from '../../../webutils/postMessageManager'
 import { getNativeEnv, nativeUnavailableReason, describeBridgeError } from '../../../webutils/nativeBridge'
 import { feel } from '../../lib/feel'
@@ -70,7 +72,7 @@ export default function GemSheet({ close, reason, onCharged }) {
   const platform = env.platform === 'ios' ? 'ios' : 'android'
   const { data } = useQuery(['v2', 'shop-gems', platform], () => v2Fetch('/shop/gems', 'GET', { platform }), { staleTime: 300000 })
   const products = data?.products || []
-  const [st, setSt] = useState({ phase: 'list' }) // list | paying | late(오래 걸림) | cancel | error | done
+  const [st, setSt] = useState({ phase: 'list' }) // list | paying | late(오래 걸림) | cancel | error
   const timers = useRef([])
   const paying = useRef(null) // 결제 중인 상품(분석용)
   const clear = () => { timers.current.forEach(clearTimeout); timers.current = [] }
@@ -78,14 +80,23 @@ export default function GemSheet({ close, reason, onCharged }) {
   // 고른 상품(p)은 남겨 둔다 — '다시 결제하기'에 쓴다
   const fail = (next) => { feel.denied(); setSt((s) => ({ p: s.p, ...next })) }
 
+  // 충전됨 — 시트를 닫고 다른 보상처럼 보석이 날아가 숫자가 오른다. 하던 일은 그 뒤에 잇는다
+  const props = useRef({})
+  props.current = { close, onCharged }
+  const charged = async (added, total) => {
+    invalidateQuery(['v2', 'shop']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'home'])
+    props.current.close()
+    await playGemFly(Math.max(0, total - added), added)
+    props.current.onCharged?.(total)
+  }
+
   useEffect(() => {
     postMessageManager.setupIAPPurchaseSuccess((d) => {
       clear()
       const r = d?.data?.data
       if (r?.verified) {
         trackPurchase(paying.current, r)
-        setSt({ phase: 'done', added: Number(r.gem_added) || 0, total: Number(r.total_gems) || 0 })
-        invalidateQuery(['v2', 'shop']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'home'])
+        charged(Number(r.gem_added) || 0, Number(r.total_gems) || 0)
       } else {
         trackPurchaseFail(paying.current, 'not_verified')
         fail({ phase: 'error', msg: '결제 확인을 받지 못했어요. 보석이 안 들어왔으면 고객지원으로 알려 주세요.' })
@@ -102,6 +113,7 @@ export default function GemSheet({ close, reason, onCharged }) {
   }, [])
 
   const pay = (p) => {
+    if (MOCK_ON) { setSt({ phase: 'paying', p }); timers.current.push(setTimeout(() => charged(p.gems, 180 + p.gems), 2500)); return } // 더미: 결제 성공 장면
     const blocked = nativeUnavailableReason('iapPurchase')
     if (blocked) { ov.toast(env.isApp ? describeBridgeError(blocked) : '보석 충전은 헤이보카 앱에서 할 수 있어요'); return }
     clear()
@@ -121,22 +133,11 @@ export default function GemSheet({ close, reason, onCharged }) {
     </Slab>
   )
 
-  if (st.phase === 'done') {
-    return (
-      <SheetFrame title="충전 완료" close={close} footer={<div className="flex justify-center">{btn(onCharged ? '이어서 하기' : '좋아요', () => { close(); onCharged?.(st.total) }, true)}</div>}>
-        <div className="flex flex-col items-center" style={{ paddingTop: u(6) }}>
-          <motion.span initial={{ scale: 0.4, rotate: -10 }} animate={{ scale: [0.4, 1.2, 1], rotate: [-10, 6, 0] }} transition={{ duration: 0.45 }}><GemPile n={st.added} /></motion.span>
-          <span style={{ marginTop: u(8), fontSize: u(26), ...outlined('var(--c-4E8FD0,#4E8FD0)', 5) }}>+{st.added}</span>
-          <span className="hv-body" style={{ marginTop: u(6), fontSize: u(14.5), color: SUB }}>지금 보석 {st.total.toLocaleString('ko-KR')}개</span>
-        </div>
-      </SheetFrame>
-    )
-  }
   if (st.phase !== 'list') {
     const V = {
-      paying: { title: '결제를 기다리고 있어요', head: '스토어 창에서 결제를 마무리해 주세요', body: '결제가 확인되면 보석이 바로 들어와요' },
-      late: { title: '결제를 확인하고 있어요', head: '확인이 조금 늦어지고 있어요', body: '이 창을 닫아도 결제가 확인되면 보석이 들어와요' },
-      cancel: { title: '결제를 취소했어요', head: '결제가 이뤄지지 않았어요', body: '보석이 필요할 때 언제든 다시 충전할 수 있어요' },
+      paying: { title: '결제를 기다리고 있어요' },
+      late: { title: '결제를 확인하고 있어요', head: '창을 닫아도 보석이 들어와요' },
+      cancel: { title: '결제를 취소했어요' },
       error: { title: '결제하지 못했어요', head: st.msg },
     }[st.phase]
     const stopped = st.phase === 'cancel' || st.phase === 'error'
@@ -147,8 +148,7 @@ export default function GemSheet({ close, reason, onCharged }) {
         <div className="flex flex-col items-center text-center" style={{ padding: `${u(8)} 0 ${u(6)}` }}>
           <PayState kind={st.phase} n={st.p?.gems || 10} />
           {st.p && <span className="hv-body" style={{ marginTop: u(12), padding: `${u(4)} ${u(12)}`, borderRadius: u(12), background: 'var(--c-F3E6D2,#F3E6D2)', fontSize: u(13), fontWeight: 700, color: 'var(--c-7A6253,#7A6253)' }}>보석 {st.p.gems}개 · {won(st.p.price)}</span>}
-          <p className="break-keep" style={{ marginTop: u(12), fontSize: u(17.5), lineHeight: 1.4, color: INK }}>{V.head}</p>
-          {V.body && <p className="hv-body break-keep" style={{ marginTop: u(5), fontSize: u(13.5), lineHeight: 1.5, color: SUB }}>{V.body}</p>}
+          {V.head && <p className="break-keep" style={{ marginTop: u(12), fontSize: u(17.5), lineHeight: 1.4, color: INK }}>{V.head}</p>}
         </div>
       </SheetFrame>
     )

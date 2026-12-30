@@ -2,12 +2,13 @@
 // 기본은 실제 백엔드. 더미로 보려면 /v2?mock=default|empty|cleared|streak (sessionStorage 에 기억),
 // 다시 실제로: /v2?mock=off. 또는 VITE_V2_MOCK=1 로 띄우면 항상 더미.
 // VITE_V2_MOCK(앱은 HV_MOCK)=veteran | veteran-ja 는 '오래 쓴 사용자' 더미(mock.veteran.js).
+// shield 는 이틀 쉬어 보호권 안내가 뜨는 더미.
 // veteran_big 은 veteran 에 3~5자리 숫자를 넣은 넘침 점검용.
 
 import { WEEK, SESSIONS, WEAK, MASTERED, STUDIED } from '../pages/stats/mock'
 import { VETERAN_STORE, veteranHome, veteranMe, veteranStats, veteranBigHome, VETERAN_BIG_STATS } from './mock.veteran'
 
-const ENV_SCENARIO = (String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') || import.meta.env.VITE_V2_MOCK === 'relaunch') ? import.meta.env.VITE_V2_MOCK : ''
+const ENV_SCENARIO = (String(import.meta.env.VITE_V2_MOCK || '').startsWith('veteran') || ['relaunch', 'shield'].includes(import.meta.env.VITE_V2_MOCK)) ? import.meta.env.VITE_V2_MOCK : ''
 
 function mockFlag() {
   try {
@@ -41,7 +42,7 @@ function farmWeek(studiedToday) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const t = new Date(Date.now() + (i - ti) * 864e5)
     const date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
-    const state = i < ti ? (i === 1 ? 'protected' : 'studied') : i === ti ? (studiedToday ? 'studied' : 'today') : 'future'
+    const state = i < ti ? ((scenario() === 'shield' ? i >= ti - 2 : i === 1) ? 'protected' : 'studied') : i === ti ? (studiedToday ? 'studied' : 'today') : 'future'
     let gift = null
     if ([2, 4, 6].includes(i)) {
       gift = giftOpened[i] ? { state: 'opened', reward: giftOpened[i] } : { state: i < ti || (i === ti && studiedToday) ? 'ready' : 'waiting' }
@@ -335,6 +336,7 @@ const V2 = {
   },
   'GET /profile': profile,
   'GET /shop': shop,
+  'GET /shop/gems': () => ({ products: [[100, 990], [550, 4900], [1200, 9900]].map(([gems, price]) => ({ product_id: `gems_${gems}`, name: `보석 ${gems}개`, gems, price })) }),
   'GET /shop/book': shopBook,
   'GET /study/new-candidates': () => ({ total: 8, words: [
     ['decide', '결정하다', 'A2'], ['invite', '초대하다', 'A2'], ['library', '도서관', 'A1'], ['hungry', '배고픈', 'A1'],
