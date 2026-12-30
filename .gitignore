@@ -85,4 +85,8 @@ android/app/google-services.json
 ios/heyvoca/GoogleService-Info.plist
 ios/GoogleService-Info.plist
 ios/.plist
-CLAUDE.md
+
+# 공개하지 않는 브랜드·스토어 원본
+docs/
+.env.*
+.ruby-lsp/
