@@ -32,12 +32,23 @@ export function textStyle(i, env) {
 }
 const rgba0 = (c, a) => { const m = /^#(..)(..)(..)/.exec(c); if (m) return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`; const n = String(c).match(/[\d.]+/g) || [90, 60, 50]; return `rgba(${n[0]},${n[1]},${n[2]},${a})` }
 
+/* 일본어는 앱 글꼴(Jua)에 없어 시스템 글꼴로 그려지는데, 그 글자가 기준선 위로 더 높이 올라간다. 줄 높이가 빡빡하면 글자 상자 밖이 잘리므로
+   그릴 자리만 위아래로 넓힌다(padding 만큼 margin 을 빼서 배치는 그대로) */
+const JA = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/
+const hasJa = (n) => (Array.isArray(n) ? n.some(hasJa) : isValidElement(n) ? hasJa(n.props.children) : typeof n === 'string' && JA.test(n))
+export function inkRoom(list, st) {
+  if (!(st.lineHeight < st.fontSize * 1.4) || !hasJa(list)) return null
+  const p = Math.ceil(st.fontSize * 0.25)
+  return { paddingTop: p, marginTop: -p, paddingBottom: p, marginBottom: -p }
+}
+
 const nodes = (list, i) => list.map((n) => (typeof n === 'string' || typeof n === 'number' ? fixString(n, i) : n))
 
 /** 문자열이 이어진 한 덩어리 글자 */
 export function TextRun({ list, inh, style, ellipsis }) {
   const env = useEnv()
   const st = textStyle(inh, env)
+  const room = inkRoom(list, st)
   const nowrap = inh.ws === 'nowrap'
   const props = { allowFontScaling: false, numberOfLines: nowrap ? 1 : inh.clamp || undefined, ellipsizeMode: ellipsis || inh.clamp ? 'tail' : 'clip', lineBreakStrategyIOS: inh.keep ? 'hangul-word' : undefined, suppressHighlighting: true }
   const body = (over) => {
@@ -53,7 +64,7 @@ export function TextRun({ list, inh, style, ellipsis }) {
       const n = r > 2.2 ? 16 : 12
       const sc = color(b.color, env, inh.gray)
       const under = inh.strokeUnder
-      const flat = { ...st, color: sc, textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined }
+      const flat = { ...st, color: sc, textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined, ...room }
       return (
         <View style={[shrink, style]} pointerEvents="none"><View>
           {inh.shadow && (() => {
@@ -71,10 +82,12 @@ export function TextRun({ list, inh, style, ellipsis }) {
             const a = (k / n) * Math.PI * 2; const dx = Math.cos(a) * r, dy = Math.sin(a) * r
             return <Text key={k} {...props} aria-hidden importantForAccessibility="no" style={[flat, { position: 'absolute', left: dx, right: -dx, top: dy }]}>{body({ color: b.color, flat: true })}</Text>
           })}
-          <Text {...props} style={[st, { textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined }, !under && r > 0.5 && { color: st.color }]}>{body()}</Text>
+          <Text {...props} style={[st, room, { textShadowColor: undefined, textShadowOffset: undefined, textShadowRadius: undefined }, !under && r > 0.5 && { color: st.color }]}>{body()}</Text>
         </View></View>
       )
     }
   }
+  // 넓힌 자리가 바탕색·여백·잘림 설정에 섞이지 않게 상자는 따로 둔다
+  if (room) return <View style={[shrink, style, ellipsis && { overflow: 'visible' }]}><Text {...props} style={[st, room]}>{body()}</Text></View>
   return <Text {...props} style={[st, shrink, style]}>{body()}</Text>
 }
