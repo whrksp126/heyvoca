@@ -1,4 +1,4 @@
-import { canHint, givenCount } from './score'
+import { canHint, givenCount, kataSlots } from './score'
 import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import usePress from '../../components/usePress'
@@ -419,7 +419,6 @@ const norm = (c) => toHira(c || '').toLowerCase()
 /** 쓰는 칸인지(띄어쓰기·하이픈·문장부호는 미리 채워 둔다) */
 const isSlot = (c, ja) => (ja ? /[ぁ-ゖァ-ヶーa-zA-Z0-9]/.test(c) : /[a-zA-Z0-9]/.test(c))
 const toKata = (s) => s.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
-const isKata = (c) => /[\u30A1-\u30F6]/.test(c || '')
 /* 손이 미끄러진 오타인지 — 키 하나만 다르고 그 키가 정답 키의 바로 옆이거나, 이웃한 두 글자의 순서만 바뀐 것 */
 const KEY_AT = {}
 ;[['1234567890', 0], ['qwertyuiop', 0], ['asdfghjkl', 0.5], ['zxcvbnm', 1.5]].forEach(([row, dx], y) => [...row].forEach((c, x) => { KEY_AT[c] = [x + dx, y] }))
@@ -433,6 +432,7 @@ function slipOf(letters, chars, fixed, ja) {
   const bad = chars.map((_, i) => i).filter((i) => norm(letters[i]) !== norm(chars[i]))
   if (bad.some(fixed)) return null
   if (bad.length === 1) return nearKey(letters[bad[0]], chars[bad[0]], ja) ? bad : null
+  if (bad.some((i) => chars[i] === 'ー') && bad.length === 2) return null // 장음 자리를 헷갈린 것은 오타가 아니라 오답
   if (bad.length === 2 && bad[1] === bad[0] + 1 && norm(letters[bad[0]]) === norm(chars[bad[1]]) && norm(letters[bad[1]]) === norm(chars[bad[0]])) return bad
   return null
 }
@@ -447,6 +447,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
   const chars = [...ans]
   const n = chars.length
   const slots = chars.map((c) => isSlot(c, ja))
+  const kata = kataSlots(chars)
   // 앞 글자 1~2개는 미리 채워 둔다(쓰는 칸 기준, 한 글자 답은 비워 둔다)
   const given = givenCount(slots)
   const [letters, setLetters] = useState(() => chars.map((c, i) => (i < given || !slots[i] ? c : '')))
@@ -481,7 +482,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
     },
     type: (ch) => {
       if (graded) return
-      setLetters((l) => { const i = l.findIndex((c) => !c); if (i < 0) { sfx.tap(); return l } feel.place(i); const x = l.slice(); x[i] = isKata(chars[i]) ? toKata(ch) : ch; return x })
+      setLetters((l) => { const i = l.findIndex((c) => !c); if (i < 0) { sfx.tap(); return l } feel.place(i); const x = l.slice(); x[i] = kata[i] ? toKata(ch) : ch; return x })
     },
     // 가나 키패드 — 같은 키를 연달아 누르면 마지막 글자를 바꾼다 / ゛゜小 는 마지막 글자 모양을 돌린다
     replace: (ch) => {
@@ -489,7 +490,7 @@ export const SpellQuestion = forwardRef(function SpellQuestion({ q, graded, resu
       const i = lastTyped()
       if (i < 0) return
       feel.place(i)
-      setLetters((l) => { const x = l.slice(); x[i] = isKata(chars[i]) ? toKata(ch) : ch; return x })
+      setLetters((l) => { const x = l.slice(); x[i] = kata[i] ? toKata(ch) : ch; return x })
     },
     last: () => { const i = lastTyped(); return i < 0 ? '' : toHira(letters[i]) },
     back: () => {

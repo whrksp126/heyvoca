@@ -1,4 +1,4 @@
-import { canHint, givenCount, scoreOf } from '../src/v2/pages/learn/score'
+import { canHint, givenCount, kataSlots, scoreOf } from '../src/v2/pages/learn/score'
 import { reviewDirector } from '../src/v2/pages/learn/session'
 
 const W = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, word: `word${i}`, meaning: `뜻${i}`, language: 'en' }))
@@ -50,4 +50,14 @@ test('힌트는 직접 쓸 칸을 하나는 남긴다', () => {
   expect(canHint(slots(2), 1, [false, false])).toBe(false)
   expect(canHint(slots(3), 1, [false, false, false])).toBe(true)
   expect(canHint(slots(3), 1, [false, true, false])).toBe(false)
+})
+
+test('가타카나 단어는 장음 자리에 쳐도 가타카나로 보인다', () => {
+  expect(kataSlots([...'サークル'])).toEqual([true, true, true, true])
+  expect(kataSlots([...'コーヒー'])).toEqual([true, true, true, true])
+  expect(kataSlots([...'Tシャツ'])).toEqual([true, true, true, true])
+  expect(kataSlots([...'らーめん'])).toEqual([false, false, false, false])
+  expect(kataSlots([...'ビーだま'])).toEqual([true, true, false, false])
+  expect(kataSlots([...'けしゴム'])).toEqual([false, false, true, true])
+  expect(kataSlots([...'apple'])).toEqual([false, false, false, false, false])
 })

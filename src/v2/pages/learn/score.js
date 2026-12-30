@@ -48,3 +48,12 @@ export function canHint(slots, given, hinted) {
   const left = slots.filter((s, i) => s && i >= given && !hinted[i]).length
   return left > 1 && hinted.filter(Boolean).length < Math.max(1, Math.floor((n - 1) / 3))
 }
+
+const KATA = /[\u30A1-\u30F6]/
+const HIRA = /[\u3041-\u3096]/
+/** 칸마다 입력한 가나를 가타카나로 보일지 — 장음(ー)·영숫자 칸은 앞 글자(없으면 뒤 글자)를 따른다.
+    그 칸만 히라가나로 나오면 '여기는 장음 자리'라고 알려 주는 셈이 된다 */
+export function kataSlots(chars) {
+  const kind = chars.map((c) => (KATA.test(c) ? true : HIRA.test(c) ? false : null))
+  return kind.map((k, i) => k ?? kind.slice(0, i).reverse().find((x) => x !== null) ?? kind.slice(i + 1).find((x) => x !== null) ?? false)
+}
