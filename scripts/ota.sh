@@ -28,6 +28,8 @@ one() {
   mkdir -p "$T/$p/out" "$T/$p/tar"
   env -u HV_MOCK npx react-native bundle --platform "$p" --dev false --minify false --entry-file index.js \
     --bundle-output "$T/$p/js" --assets-dest "$T/$p/out" --reset-cache >"$T/$p/log" 2>&1 || { tail -30 "$T/$p/log"; return 1; }
+  # 더미 데이터(HV_MOCK)로 만든 묶음은 절대 올리지 않는다
+  if grep -qE 'VITE_V2_MOCK: *"[^"]' "$T/$p/js"; then echo "중단: $p 묶음에 더미 설정이 들어 있습니다"; return 1; fi
   "$HERMESC" -emit-binary -O -w -out "$T/$p/out/$name" "$T/$p/js" 2>/dev/null
   python3 - "$T/$p" "$ID" "$b" "$NOTE" <<'P'
 import hashlib, json, os, shutil, sys
