@@ -14,6 +14,7 @@ import shieldArt from '../../assets/hv/streak/shield.webp'
 import BuySheet from './BuySheet'
 import { setAfterBook } from '../../lib/afterBook'
 import GemSheet from './GemSheet'
+import { GemChip } from '../common/GemChip'
 import BookWordsPage from '../books/BookWordsPage'
 import { feel } from '../../lib/feel'
 
@@ -245,18 +246,6 @@ function ItemShop({ shop, onBuy }) {
   )
 }
 
-function GemChip({ n, onPlus }) {
-  return (
-    <span className="flex items-center rounded-full" style={{ height: u(32), padding: `0 ${u(4)} 0 ${u(8)}`, gap: u(4), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16)` }}>
-      <Img src={gem} w={19} />
-      <span style={{ minWidth: u(28), fontSize: u(16), color: INK }}>{n ?? '–'}</span>
-      <button type="button" aria-label="보석 충전" onClick={onPlus} className="flex items-center justify-center rounded-full" style={{ width: u(24), height: u(24), background: 'var(--c-F59A8E,#F59A8E)' }}>
-        <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      </button>
-    </span>
-  )
-}
-
 /**
  * 상점 풀시트 — 홈 우측 상단 상점 버튼으로 오른쪽에서 들어온다.
  * 처마(간판 + 토끼) 아래에 탭(단어장 스토어 / 학습 아이템). 데이터는 /v2/shop.
@@ -279,7 +268,7 @@ export default function ShopPage({ close, initialTab = 'books' }) {
       {/* 뒤로 · 보석 — 고정, 아래 내용만 스크롤 */}
       <div className="absolute inset-x-0 z-[3] mx-auto flex items-center justify-between" style={{ top: `${padTop(56)}`, maxWidth: u(560), padding: `0 ${u(23)}` }}>
         <RoundBtn label="뒤로" onPress={close}><IcBack /></RoundBtn>
-        <GemChip n={shop?.gems} onPlus={() => ov.openSheet(({ close: c }) => <GemSheet close={c} />, { title: '보석 충전', bare: true })} />
+        <GemChip n={shop?.gems} onPress={() => ov.openSheet(({ close: c }) => <GemSheet close={c} />, { title: '보석 충전', bare: true })} />
       </div>
       <div className="absolute inset-0 overflow-y-auto overflow-x-hidden">
       <div className="relative mx-auto flex flex-col items-center"

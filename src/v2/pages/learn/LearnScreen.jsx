@@ -13,6 +13,7 @@ import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, BROWN } from '../common/TopBar'
 import { SheetFrame, CountChip, Choice } from '../common/Sheet'
+import { GemChip } from '../common/GemChip'
 import { REPORT_REASONS, reportWords, buildReportBody } from './reportBody'
 import { v1Call } from '../../api/client'
 import { APP_VERSION } from '../../../utils/appMeta'
@@ -278,7 +279,7 @@ function ItemBuySheet({ name, icon, price, gems: initGems, close, onCharge, onBo
     try { await onBought(); close() } catch (e) { setBusy(false); feel.denied(); toast(/not_enough_gems/.test(String(e?.message)) ? '보석을 먼저 충전해 주세요' : '사지 못했어요. 잠시 뒤 다시 해 주세요') }
   }
   return (
-    <SheetFrame title={name} right={<CountChip icon={gemIc} n={gems} label="보석 충전" onPress={() => onCharge(setGems)} />}
+    <SheetFrame title={name} right={<GemChip n={gems} onPress={() => onCharge(setGems)} />}
       footer={(
         <div className="flex justify-center" style={{ gap: u(10) }}>
           <Slab label="취소" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={close} style={{ width: u(120), height: u(52) }}>

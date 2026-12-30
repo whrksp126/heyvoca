@@ -7,6 +7,7 @@ import { INK, Slab, outlined } from '../home/HomeParts'
 import { u } from '../home/scale'
 import { SheetFrame } from '../common/Sheet'
 import { playGemFly } from '../common/GemFlyFx'
+import { topGemChip } from '../common/GemChip'
 import { MOCK_ON } from '../../api/mock'
 import postMessageManager from '../../../webutils/postMessageManager'
 import { getNativeEnv, nativeUnavailableReason, describeBridgeError } from '../../../webutils/nativeBridge'
@@ -85,8 +86,9 @@ export default function GemSheet({ close, reason, onCharged }) {
   props.current = { close, onCharged }
   const charged = async (added, total) => {
     invalidateQuery(['v2', 'shop']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'home'])
+    const chip = topGemChip(ov.fullDepth())
     props.current.close()
-    await playGemFly(Math.max(0, total - added), added)
+    await playGemFly(Math.max(0, total - added), added, chip)
     props.current.onCharged?.(total)
   }
 
@@ -113,7 +115,7 @@ export default function GemSheet({ close, reason, onCharged }) {
   }, [])
 
   const pay = (p) => {
-    if (MOCK_ON) { setSt({ phase: 'paying', p }); timers.current.push(setTimeout(() => charged(p.gems, 180 + p.gems), 2500)); return } // 더미: 결제 성공 장면
+    if (MOCK_ON) { setSt({ phase: 'paying', p }); timers.current.push(setTimeout(() => charged(p.gems, 640 + p.gems), 2500)); return } // 더미: 결제 성공 장면
     const blocked = nativeUnavailableReason('iapPurchase')
     if (blocked) { ov.toast(env.isApp ? describeBridgeError(blocked) : '보석 충전은 헤이보카 앱에서 할 수 있어요'); return }
     clear()

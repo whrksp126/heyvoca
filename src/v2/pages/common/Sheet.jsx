@@ -64,13 +64,13 @@ export function Choice({ selected, onPress, children, disabled, style }) {
 }
 
 /** 시트 오른쪽 위 — [그림] 개수 [+] 한 덩어리 버튼(상점 보석 칩과 같은 모양). 누르면 충전·구매로 간다 */
-export function CountChip({ icon, n, onPress, label = '충전하기' }) {
+export function CountChip({ icon, n, onPress, label = '충전하기', art }) {
   const { pressed, handlers } = usePress(onPress, { minMs: 80 })
   return (
     <button type="button" aria-label={label} {...handlers}
       className="flex select-none touch-manipulation items-center rounded-full transition-transform duration-[80ms]"
       style={{ height: u(32), padding: `0 ${u(4)} 0 ${u(8)}`, gap: u(4), background: 'var(--c-FFFDF8,#FFFDF8)', boxShadow: `0 ${u(2)} ${u(6)} rgba(120,90,60,.16)`, transform: pressed ? 'scale(.94)' : 'none' }}>
-      <img src={icon} alt="" draggable={false} className="pointer-events-none object-contain" style={{ width: u(20), height: u(20) }} />
+      {art || <img src={icon} alt="" draggable={false} className="pointer-events-none object-contain" style={{ width: u(20), height: u(20) }} />}
       <span className="tabular-nums" style={{ minWidth: u(22), fontSize: u(16), color: INK, textAlign: 'center' }}>{n ?? '–'}</span>
       <span className="flex items-center justify-center rounded-full" style={{ width: u(24), height: u(24), background: 'var(--c-F59A8E,#F59A8E)' }}>
         <svg viewBox="0 0 12 12" aria-hidden style={{ width: u(11), height: u(11) }}><path d="M6 1.5 V10.5 M1.5 6 H10.5" stroke="var(--c-FFFFFF,#FFFFFF)" strokeWidth="2.4" strokeLinecap="round" /></svg>

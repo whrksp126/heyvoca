@@ -121,6 +121,8 @@ export default function OverlayProvider({ children }) {
     openFullSheet: (c, o) => open('full', c, o),
     toast, close, closeTop, closeAll,
     depth: () => stackRef.current.length,
+    // 맨 위 풀시트의 깊이 — 이보다 아래에 있는 것은 가려져 보이지 않는다
+    fullDepth: () => stackRef.current.map((o) => o.kind).lastIndexOf('full') + 1,
   }), [open, toast, close, closeTop, closeAll])
 
   return (
