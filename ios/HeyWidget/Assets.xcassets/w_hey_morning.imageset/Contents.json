@@ -2,7 +2,17 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "w_hey_morning.png"
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "w_hey_morning@2x.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "w_hey_morning@3x.png"
     }
   ],
   "info": {

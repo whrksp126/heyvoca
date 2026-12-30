@@ -112,7 +112,7 @@ struct StreakProvider: TimelineProvider {
   func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
     let payload = HeyWidgetStore.load()
     let now = Date(), cal = Calendar.current
-    // 장면이 바뀌는 시각마다 한 칸 — 이틀 치를 만들어 두고 다 쓰면 다시 부른다
+    // 장면이 바뀌는 시각마다 한 칸 — 하루 치(6칸)만. 많이 만들면 확장 메모리 한도(30MB)에 가까워진다
     var dates = [now]
     for d in 0...1 {
       guard let day = cal.date(byAdding: .day, value: d, to: cal.startOfDay(for: now)) else { continue }
@@ -120,7 +120,7 @@ struct StreakProvider: TimelineProvider {
         if let t = cal.date(bySettingHour: h, minute: 0, second: 0, of: day), t > now { dates.append(t) }
       }
     }
-    completion(Timeline(entries: dates.map { StreakEntry(date: $0, plan: HeyWidgetStore.plan(payload, at: $0)) }, policy: .atEnd))
+    completion(Timeline(entries: dates.prefix(6).map { StreakEntry(date: $0, plan: HeyWidgetStore.plan(payload, at: $0)) }, policy: .atEnd))
   }
 }
 
@@ -204,15 +204,11 @@ struct SlabBackground: View {
       }
     }
   }
+  /// 위젯 크기에 맞춰 미리 잘라 둔 그림(design_refs/widget/export_assets.py).
+  /// iOS 는 위젯 면적의 약 1.4배보다 큰 그림이 한 장이라도 있으면 위젯을 통째로 그리지 않는다 — 시뮬레이터에서는 드러나지 않는다.
   private func scene(_ w: CGFloat, _ h: CGFloat) -> some View {
-    // 그림은 1050×700. 작은 위젯은 높이 116% 로 오른쪽 아래를, 중간 위젯은 가득 채워 땅 쪽을 보여 준다
-    let ih = wide ? max(h, w * 2 / 3) : h * 1.16, iw = ih * 1.5
-    let px: CGFloat = wide ? 0.5 : mood.key == "last" ? 0.72 : 1, py: CGFloat = wide ? 0.78 : 1
-    return Image("w_bg_" + mood.key).resizable().keepColor()
-      .frame(width: iw, height: ih)
-      .offset(x: (w - iw) * px, y: (h - ih) * py)
-      .frame(width: w, height: h, alignment: .topLeading)
-      .scaleEffect(x: !wide && mood.key == "restart" ? -1 : 1, y: 1)
+    Image((wide ? "w_bgm_" : "w_bgs_") + mood.key).resizable().keepColor().scaledToFill()
+      .frame(width: w, height: h, alignment: .bottom).clipped()
   }
 }
 

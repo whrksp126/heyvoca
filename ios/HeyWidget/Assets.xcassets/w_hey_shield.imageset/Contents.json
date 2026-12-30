@@ -2,7 +2,17 @@
   "images": [
     {
       "idiom": "universal",
-      "filename": "w_hey_shield.png"
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "scale": "2x",
+      "filename": "w_hey_shield@2x.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "w_hey_shield@3x.png"
     }
   ],
   "info": {

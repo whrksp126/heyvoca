@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { Platform } from 'react-native'
-import { widgetStatus } from '../../lib/widget'
 import usePress from '../../components/usePress'
 import { WidgetFlow } from '../home/WidgetPrompt'
 import previewSmall from '../../assets/hv/widget/preview_small.webp'
@@ -399,7 +398,7 @@ export function QuizSheet({ close, onChange }) {
   )
 }
 
-/** 위젯 — 모습을 보고 누르면 추가 과정으로 간다(Android 는 시스템 추가 창, iPhone 은 방법 안내) */
+/** 위젯 — 모습을 보고 누르면 '데려올까요?'를 먼저 묻는다 */
 const WIDGETS = [
   { id: 'small', name: '작은 위젯', src: previewSmall, w: 112, h: 112 },
   { id: 'medium', name: '중간 위젯', src: previewWide, w: 240, h: 112 },
@@ -420,9 +419,8 @@ function WidgetTile({ w, onPress }) {
 export function WidgetSheet({ close }) {
   const ov = useOverlay()
   const days = useHome().data?.streak?.days || 1
-  const add = (id) => async () => {
-    const s = await widgetStatus()
-    const start = id === 'lock' ? 'lock' : s?.pin ? 'pin' : 'guide'
+  const add = (id) => () => {
+    const start = id === 'lock' ? 'lock' : 'pin'
     ov.openSheet(({ close: done }) => <WidgetFlow close={done} start={start} size={id} days={days} />, { title: '위젯 추가', bare: true })
   }
   return (

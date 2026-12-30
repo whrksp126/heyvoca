@@ -12,6 +12,8 @@ import { u } from './scale'
 import hey from '../../assets/hv/widget/hey_done.webp'
 import bg from '../../assets/hv/widget/bg_done.webp'
 import flame from '../../assets/hv/streak/flame_check.webp'
+import empty from '../../assets/hv/widget/flame_empty.webp'
+import gift from '../../assets/hv/streak/gift_today.webp'
 import lockPreview from '../../assets/hv/widget/preview_lock.webp'
 
 const KEY = 'hv2_widget_prompt' // { n 권한 횟수, d 마지막으로 권한 날 }
@@ -37,6 +39,38 @@ export function WidgetCard({ days, w = 158 }) {
   )
 }
 
+/** 중간 위젯 모습 그대로 — w 는 폭(기준 338). 오늘까지 학습한 7일 칸 */
+export function WideCard({ days, w = 338 }) {
+  const k = (n) => u((n * w) / 338)
+  const today = (Math.max(1, days) - 1) % 7
+  const dow = new Date().getDay()
+  return (
+    <div className="relative overflow-hidden" style={{ width: k(338), height: k(158), borderRadius: k(25), background: '#E8B665' }}>
+      <div className="absolute overflow-hidden" style={{ left: 0, top: 0, width: k(338), height: k(151), borderRadius: k(25), background: '#FCE4A2' }}>
+        <img src={bg} alt="" draggable={false} className="absolute" style={{ left: 0, top: k(-58), width: k(338), height: k(225.3) }} />
+        <img src={hey} alt="" draggable={false} className="absolute" style={{ right: k(9), bottom: 0, width: k(100.6), height: k(128) }} />
+        <span className="absolute" style={{ left: k(16), top: k(19), fontSize: k(38), lineHeight: 1.1, ...outlined('#EE8A3C', (7.6 * w) / 338) }}>{days}일</span>
+        <div className="absolute flex" style={{ left: k(13), top: k(74), padding: `${k(5)} ${k(6)} ${k(6)}`, gap: k(1), borderRadius: k(14), background: 'rgba(255,253,248,.9)' }}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <div key={i} className="flex flex-col items-center" style={{ width: k(24), gap: k(3) }}>
+              <div className="flex items-center justify-center" style={{ width: k(17), height: k(17), borderRadius: k(9), background: i === today ? '#F5832F' : 'transparent' }}>
+                <span style={{ fontSize: k(12), lineHeight: 1.2, color: i === today ? '#FFFFFF' : '#8C7466' }}>{'일월화수목금토'[(dow + i - today + 7) % 7]}</span>
+              </div>
+              <div className="flex items-center justify-center" style={{ height: k(25) }}>
+                <img src={i <= today ? flame : i === 6 ? gift : empty} alt="" draggable={false} style={{ width: k(21), height: k(i <= today ? 24.6 : i === 6 ? 21.4 : 25) }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="absolute" style={{ left: 0, top: 0, width: k(338), height: k(151), borderRadius: k(25), border: `${k(2)} solid #E8B665` }} />
+      </div>
+    </div>
+  )
+}
+
+/** 고른 크기의 위젯 — h 는 높이 */
+const Preview = ({ size, days, h }) => (size === 'medium' ? <WideCard days={days} w={(h * 338) / 158} /> : <WidgetCard days={days} w={h} />)
+
 const HOME_STEPS = IOS
   ? ['홈 화면의 빈 곳을 길게 눌러요', OLD_IOS ? "왼쪽 위 '+'를 눌러요" : "'편집'에서 '위젯 추가'를 눌러요", "'헤이보카'를 골라요"]
   : ['홈 화면의 빈 곳을 길게 눌러요', "'위젯'을 눌러요", "'헤이보카'를 끌어다 놓아요"]
@@ -51,7 +85,7 @@ const Pill = ({ children, style }) => (
 )
 
 /** 작은 전화기 안에서 순서를 되풀이해 보여 준다 */
-function Demo({ step, lock, days }) {
+function Demo({ step, lock, days, size }) {
   const W = 206; const H = 236
   return (
     <div className="relative overflow-hidden" style={{ width: u(W), height: u(H), borderRadius: u(32), border: `${u(6)} solid #B98D6B`, background: lock ? '#7C7BA3' : '#E3F4EC' }}>
@@ -79,7 +113,7 @@ function Demo({ step, lock, days }) {
       ) : (
         <div className="absolute flex justify-center" style={{ left: 0, top: u(38), width: u(W - 12) }}>
           <motion.div key="card" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 11, stiffness: 260 }}>
-            <WidgetCard days={days} w={148} />
+            <Preview size={size} days={days} h={size === 'medium' ? 82 : 148} />
           </motion.div>
         </div>
       )}
@@ -87,7 +121,7 @@ function Demo({ step, lock, days }) {
   )
 }
 
-function Guide({ lock, days }) {
+function Guide({ lock, days, size }) {
   const steps = lock ? LOCK_STEPS : HOME_STEPS
   const [step, setStep] = useState(0)
   useEffect(() => { const t = setInterval(() => setStep((s) => (s + 1) % 3), 2200); return () => clearInterval(t) }, [])
@@ -97,7 +131,7 @@ function Guide({ lock, days }) {
       <div className="flex" style={{ gap: u(6), marginTop: u(8), marginBottom: u(12) }}>
         {steps.map((t, i) => <div key={t} className="rounded-full" style={{ width: u(i === step ? 20 : 7), height: u(7), background: i === step ? 'var(--c-F29A4A,#F29A4A)' : 'var(--c-E2D4BE,#E2D4BE)' }} />)}
       </div>
-      <Demo step={step} lock={lock} days={days} />
+      <Demo step={step} lock={lock} days={days} size={size} />
     </div>
   )
 }
@@ -109,8 +143,8 @@ const Main = ({ children, onPress }) => (
 )
 
 /**
- * 위젯 추가 과정 한 장. start: ask(권유) · guide(홈 화면 방법) · lock(잠금 화면 방법)
- * Android 는 시스템 추가 창을 바로 띄우고, iPhone 은 앱이 대신 놓을 수 없어 방법을 되풀이해 보여 준다.
+ * 위젯 추가 과정 한 장. start: ask(홈에서 권유) · pin(설정에서 고름) · guide(홈 화면 방법) · lock(잠금 화면 방법)
+ * '데려오기'를 누르면 Android 는 시스템 추가 창을 띄우고, iPhone 은 앱이 대신 놓을 수 없어 방법을 되풀이해 보여 준다.
  * 시트가 떠 있는 동안 위젯이 놓이면(다녀와도) 알아채고 '이제 매일 만나요!'로 바뀐다.
  */
 export function WidgetFlow({ close, start = 'ask', days = 1, size = 'small' }) {
@@ -140,8 +174,6 @@ export function WidgetFlow({ close, start = 'ask', days = 1, size = 'small' }) {
     pinning.current = false
     if (!ok) setView('guide')
   }
-  // 설정에서 크기를 고르고 들어온 Android — 바로 추가 창
-  useEffect(() => { if (start === 'pin') bring() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const v = {
     ask: { title: '헤이를 홈 화면에\n데려올까요?', main: ['데려오기', bring], sub: ['나중에', () => setView('no')] },
@@ -159,11 +191,11 @@ export function WidgetFlow({ close, start = 'ask', days = 1, size = 'small' }) {
         {v.sub && <button type="button" onClick={v.sub[1]} className="hv-body" style={{ padding: `${u(8)} ${u(16)}`, fontSize: u(14), color: SUB, fontWeight: 600 }}>{v.sub[0]}</button>}
       </div>
     )}>
-      {view === 'guide' || view === 'lock' ? <Guide key={view} lock={view === 'lock'} days={days} /> : (
+      {view === 'guide' || view === 'lock' ? <Guide key={view} lock={view === 'lock'} days={days} size={size} /> : (
         <div className="flex flex-col items-center text-center" style={{ paddingTop: u(14), paddingBottom: u(10) }}>
           <h2 className="whitespace-pre-line" style={{ fontSize: u(23), lineHeight: 1.3, color: INK }}>{v.title}</h2>
           <motion.div key={view} style={{ marginTop: u(16) }} initial={{ scale: view === 'added' ? 0.4 : 1, opacity: view === 'added' ? 0 : 1 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', damping: 11, stiffness: 240 }}>
-            <WidgetCard days={days} w={view === 'no' ? 140 : 196} />
+            <Preview size={size} days={days} h={size === 'medium' ? 142 : view === 'no' ? 140 : 196} />
           </motion.div>
         </div>
       )}
