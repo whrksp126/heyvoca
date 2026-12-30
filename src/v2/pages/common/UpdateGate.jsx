@@ -1,4 +1,4 @@
-// 스토어 업데이트 안내 — 앱을 켤 때와 다시 앞으로 올 때 /get_version 을 확인한다(실패하면 조용히 넘어간다).
+// 스토어 업데이트 안내 — 앱을 켤 때와 다시 앞으로 올 때 /version/get_version 을 확인한다(실패하면 조용히 넘어간다).
 // 최소 버전보다 낮으면 닫을 수 없는 전체 화면, 스토어에 새 버전이 있을 뿐이면 하루 한 번 가벼운 알림.
 /* global localStorage */
 import { useEffect, useRef, useState } from 'react'
@@ -24,7 +24,7 @@ async function fetchVersion() {
   const cut = new AbortController()
   const t = setTimeout(() => cut.abort(), TIMEOUT_MS)
   try {
-    const r = await fetch(`${backendUrl}/get_version`, { headers: getAppRequestHeaders(), signal: cut.signal })
+    const r = await fetch(`${backendUrl}/version/get_version`, { headers: getAppRequestHeaders(), signal: cut.signal })
     return r.ok ? (await r.json())?.data || null : null
   } catch {
     return null
