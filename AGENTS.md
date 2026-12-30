@@ -12,6 +12,7 @@ React Native 0.80 앱. 화면은 웹 문법(JSX·Tailwind 클래스)으로 쓰�
 
 - `babel-dom.js` 가 `framer-motion`·`react-router-dom`·`@phosphor-icons/react` 를 `src/dom` 파일로 바꿔 넣는다. `src/dom/motion.js`·`icons.js` 는 직접 불러오는 곳이 없어 보여도 쓰인다.
 - 처음부터 웹에 없던 문법은 `src/dom` 이 모른다. 새 CSS·태그를 쓰면 iOS·Android 둘 다 확인한다.
+- 위젯은 `src/v2/lib/widgetPlan.js` 가 열흘 치 내용을 계산해 보내고, `ios/HeyWidget/HeyWidget.swift` 와 Android `HeyWidgetArt.kt` 가 같은 모양으로 그린다. 디자인은 두 곳을 함께 고친다. 권유·추가 안내는 `pages/home/WidgetPrompt.jsx`.
 - 아이콘은 정해진 그림과 Phosphor 만. 이모지 금지. 마스코트는 탐험 모자를 쓴 평면 그림 "헤이".
 
 ## 실행

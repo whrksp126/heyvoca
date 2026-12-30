@@ -15,6 +15,7 @@ import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
 import { useRelaunchGift } from './RelaunchGift'
 import { useShieldUse } from './ShieldUse'
+import { useWidgetPrompt } from './WidgetPrompt'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE, padTop, padBot } from './scale'
 import { MOCK_HOME } from './mock'
@@ -58,8 +59,8 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const ov = useOverlay()
   const navigate = useNavigate()
   const h = home || MOCK_HOME
-  // 홈 화면 위젯(앱) — 연속 기록이 바뀔 때마다 보낸다
-  useEffect(() => { if (home) pushWidget(home) }, [home?.streak?.days, home?.streak?.studied_today]) // eslint-disable-line react-hooks/exhaustive-deps
+  // 위젯 — 홈을 새로 받을 때마다 보낸다(같은 값이면 그림도 같다)
+  useEffect(() => { if (home) pushWidget(home.streak) }, [home])
   // 받을 선물 — 3·5·7일째에 학습을 마치면 로고 오른쪽에 상자가 나타난다. 누르면 그 자리에서 연다
   // 앞 7일에서 못 연 선물(late_gift)이 있으면 그것부터
   const lateGift = h.streak?.farm?.late_gift || null
@@ -71,6 +72,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
     giftBusy.current = true
     try { const r = await openGiftReward(lateGift ? lateGift.date : giftIdx); setOpening({ idx: giftIdx, ...r }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
   }
+  useWidgetPrompt(home?.streak, !!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers || shieldHold || !!opening)
   const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
   useBackHandler(closeGift, !!opening)
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터

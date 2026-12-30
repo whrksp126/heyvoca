@@ -45,6 +45,7 @@ import { getSettings } from '../../api/settings'
 import { useMe } from '../../api/me'
 import { ComboWord, comboOf, unitPx } from './fx'
 import Result from './Result'
+import { pushWidget } from '../../lib/widget'
 
 const SUB = 'var(--c-8C7466,#8C7466)'
 import SpriteActor, { preloadSprites } from '../common/SpriteActor'
@@ -803,6 +804,7 @@ export default function LearnScreen() {
       let after = null
       for (let i = 0; i < 2 && !after && !MOCK_ON; i++) { try { after = (await getHome())?.streak } catch { /* 한 번 더 */ } }
       const af = after?.farm?.days?.[after.farm.today_idx]?.state === 'studied' ? after.farm : grewFarm(b?.farm)
+      if (after) pushWidget(after) // 결과 화면에서 앱을 닫아도 위젯은 완료로
       if (af) {
         const bf = beforeFarm(af)
         const days = after?.days ?? r?.streak?.days ?? ((b?.days ?? 0) + 1)

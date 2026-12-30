@@ -1,6 +1,7 @@
 // 로그아웃 · 계정 삭제 — 기존 앱(v1 AccountNewFullSheet/UserContext)과 같은 API·정리 절차.
 // v2 는 UserContext 밖의 별도 트리라 앱 콜백(google_logout_app_callback)을 기다리지 않고
 // 서버 처리를 직접 끝낸 뒤, 앱이면 구글 세션만 따로 끊게 한다(애플 로그인도 같은 경로로 안전).
+import { clearWidget } from '../lib/widget'
 import { backendUrl, fetchDataAsync, setCookie } from '../../webutils/common'
 import { MOCK_ON } from './mock'
 import { clearAll } from './query'
@@ -34,6 +35,7 @@ function wipe({ all }) {
   if (all) { localStorage.clear(); sessionStorage.clear() }
   if (keepHv2) localStorage.setItem('hv2', keepHv2)
   setCookie('userAccessToken', '', -1)
+  clearWidget()
 }
 
 const ok = (res) => res && !(typeof Response !== 'undefined' && res instanceof Response) && (res.code === 200 || res.ok === true)

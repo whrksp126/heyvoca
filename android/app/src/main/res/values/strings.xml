@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">헤이보카</string>
-    <string name="widget_desc">연속 학습 기록을 홈 화면에서 바로 봐요</string>
+    <string name="widget_desc">헤이가 오늘 학습했는지 알려 줘요</string>
 </resources>

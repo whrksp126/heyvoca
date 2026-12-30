@@ -1,8 +1,13 @@
 import { useRef, useState } from 'react'
 import { Platform } from 'react-native'
-import { WIDGET_KINDS } from '../../lib/widget'
+import { widgetStatus } from '../../lib/widget'
+import usePress from '../../components/usePress'
+import { WidgetFlow } from '../home/WidgetPrompt'
+import previewSmall from '../../assets/hv/widget/preview_small.webp'
+import previewWide from '../../assets/hv/widget/preview_wide.webp'
+import previewLock from '../../assets/hv/widget/preview_lock.webp'
 import { useOverlay } from '../../overlay'
-import { useSettings, saveSettings } from '../../api'
+import { useHome, useSettings, saveSettings } from '../../api'
 import { registerDeviceToken } from '../../api/settings'
 import { invalidateAll } from '../../api/query'
 import { isAppVersionAtLeast, openExternalUrl } from '../../../webutils/osFunction'
@@ -394,26 +399,36 @@ export function QuizSheet({ close, onChange }) {
   )
 }
 
-/** 홈 화면 위젯 — 어떤 위젯이 있는지와 추가하는 방법 */
-const WIDGET_STEPS = Platform.OS === 'ios'
-  ? ['홈 화면의 빈 곳을 길게 눌러요', "'편집'에서 '위젯 추가'를 눌러요", "'헤이보카'를 찾아 추가해요"]
-  : ['홈 화면의 빈 곳을 길게 눌러요', "'위젯'을 눌러요", "'헤이보카' 위젯을 홈 화면으로 끌어다 놓아요"]
+/** 위젯 — 모습을 보고 누르면 추가 과정으로 간다(Android 는 시스템 추가 창, iPhone 은 방법 안내) */
+const WIDGETS = [
+  { id: 'small', name: '작은 위젯', src: previewSmall, w: 112, h: 112 },
+  { id: 'medium', name: '중간 위젯', src: previewWide, w: 240, h: 112 },
+  ...(Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 16 && !Platform.isPad ? [{ id: 'lock', name: '잠금 화면', src: previewLock, w: 240, h: 79.5 }] : []),
+]
+
+function WidgetTile({ w, onPress }) {
+  const { pressed, handlers } = usePress(onPress, { minMs: 80 })
+  return (
+    <button type="button" aria-label={`${w.name} 추가`} {...handlers} className="flex w-full select-none touch-manipulation flex-col items-center"
+      style={{ padding: `${u(12)} ${u(12)} ${u(10)}`, borderRadius: u(18), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(2)} solid var(--c-E6D8C2,#E6D8C2)`, transform: pressed ? 'scale(.97)' : 'none' }}>
+      <img src={w.src} alt="" draggable={false} className="pointer-events-none" style={{ width: u(w.w), height: u(w.h) }} />
+      <span style={{ marginTop: u(8), fontSize: u(15.5), color: INK }}>{w.name}</span>
+    </button>
+  )
+}
 
 export function WidgetSheet({ close }) {
+  const ov = useOverlay()
+  const days = useHome().data?.streak?.days || 1
+  const add = (id) => async () => {
+    const s = await widgetStatus()
+    const start = id === 'lock' ? 'lock' : s?.pin ? 'pin' : 'guide'
+    ov.openSheet(({ close: done }) => <WidgetFlow close={done} start={start} size={id} days={days} />, { title: '위젯 추가', bare: true })
+  }
   return (
-    <SheetFrame title="홈 화면 위젯" close={close}>
+    <SheetFrame title="위젯" close={close}>
       <div className="flex flex-col" style={{ gap: u(10), paddingTop: u(4) }}>
-        {WIDGET_KINDS.map((w) => (
-          <div key={w.id} className="flex flex-col" style={{ padding: `${u(12)} ${u(14)}`, gap: u(3), borderRadius: u(14), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
-            <span style={{ fontSize: u(16), color: INK }}>{w.name} 위젯</span>
-            <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{w.sub}</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col" style={{ marginTop: u(14), gap: u(6) }}>
-        {WIDGET_STEPS.map((t, i) => (
-          <span key={t} className="hv-body" style={{ fontSize: u(13.5), lineHeight: 1.5, color: INK }}>{i + 1}. {t}</span>
-        ))}
+        {WIDGETS.map((w) => <WidgetTile key={w.id} w={w} onPress={add(w.id)} />)}
       </div>
     </SheetFrame>
   )

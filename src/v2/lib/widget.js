@@ -1,20 +1,25 @@
-// 홈 화면 위젯 — 웹이 위젯에 보여 줄 내용을 앱(네이티브)에 보낸다. 앱이 { kind, data } 를 저장해 위젯을 다시 그린다.
-// 지금은 연속 기록 하나다. 위젯이 늘면 같은 자리에 kind 를 더하고 설정 '홈 화면 위젯'에 고르기를 붙인다.
-export const WIDGET_KINDS = [
-  { id: 'streak', name: '연속 기록', sub: '연속 일수와 오늘 학습했는지를 보여 줘요', ready: true },
-]
-const KEY = 'hv2_widget_kind'
+// 홈 화면·잠금 화면 위젯 — 연속 학습 내용을 네이티브(HeyWidget)에 보내고, 위젯이 놓였는지 묻는다.
+import { NativeModules } from 'react-native'
+import { buildWidgetPlan } from './widgetPlan'
 
-export function getWidgetKind() {
-  try { const k = localStorage.getItem(KEY); return WIDGET_KINDS.some((w) => w.id === k && w.ready) ? k : 'streak' } catch { return 'streak' }
+const native = () => NativeModules.HeyWidget
+const send = (data) => { try { native()?.update(JSON.stringify({ kind: 'streak', data })) } catch { /* 위젯은 앱 사용을 막지 않는다 */ } }
+
+/** 연속 학습(/v2/home 의 streak)이 바뀔 때마다 보낸다 */
+export function pushWidget(streak) {
+  const plan = buildWidgetPlan(streak)
+  if (plan.length) send({ plan })
 }
-export function setWidgetKind(k) { try { localStorage.setItem(KEY, k) } catch { /* noop */ } }
 
-/** 홈 데이터(h)로 위젯 내용을 만들어 보낸다 — 앱 밖(브라우저)에서는 아무것도 안 한다 */
-export function pushWidget(h) {
-  const rn = typeof window !== 'undefined' && window.ReactNativeWebView
-  if (!rn || !h) return
-  const kind = getWidgetKind()
-  const data = kind === 'streak' ? { days: h.streak?.days ?? 0, studied_today: !!h.streak?.studied_today } : {}
-  try { rn.postMessage(JSON.stringify({ type: 'widgetUpdate', props: { kind, data } })) } catch { /* noop */ }
+/** 로그아웃·계정 삭제 — 앞 사람의 기록이 홈 화면에 남지 않게 비운다 */
+export function clearWidget() { send({ plan: [] }) }
+
+/** { home 놓인 홈 위젯 수, lock 놓인 잠금 화면 위젯 수, pin 앱에서 바로 추가할 수 있나, lockable 잠금 위젯을 쓸 수 있나 } — 모르면 null */
+export async function widgetStatus() {
+  try { return (await native()?.status()) || null } catch { return null }
+}
+
+/** Android — 시스템의 '홈 화면에 추가' 창을 띄운다. size: small | medium. 못 띄우면 false */
+export async function pinWidget(size = 'small') {
+  try { return !!(await native()?.pin(size)) } catch { return false }
 }

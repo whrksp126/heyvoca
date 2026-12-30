@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { openExternalUrl } from '../../../webutils/osFunction'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
@@ -10,7 +11,6 @@ import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
 import SupportPage from '../support/SupportPage'
 import { openStoreReview } from '../support/review'
-import { WIDGET_KINDS, getWidgetKind } from '../../lib/widget'
 import { DailyNewSheet, NotifySheet, ThemeSheet, AccountSheet, LabSheet, SentenceLabSheet, LangSheet, LANGS, Flag, WidgetSheet, LicenseSheet, IdleSheet, NewOrderSheet, NEW_ORDERS, QuizSheet, QUIZ_DIRS } from './SettingSheets'
 import { getNativeEnv } from '../../../webutils/nativeBridge'
 import tileMusic from '../../assets/hv/settings/tile_music.webp'
@@ -195,7 +195,7 @@ export default function SettingsPage({ close }) {
           <Row title="알림 설정" sub="학습 유도 알림 · 혜택 · 이벤트" value={st?.notify?.study || st?.notify?.marketing ? '켜짐' : '꺼짐'} onPress={sheet(NotifySheet, '알림 설정')} />
           <Row title="화면 테마" value={THEME[st?.theme] || '기본 크림'} onPress={sheet(ThemeSheet, '화면 테마')} />
           <Row title="절전 화면" sub="한동안 안 만지면 화면을 어둡게" value={idle.on ? `${idle.min}분` : '꺼짐'} onPress={sheet(IdleSheet, '절전 화면')} />
-          <Row title="홈 화면 위젯" value={WIDGET_KINDS.find((w) => w.id === getWidgetKind())?.name} onPress={sheet(WidgetSheet, '홈 화면 위젯')} last />
+          <Row title="위젯" sub={Platform.OS === 'ios' && !Platform.isPad ? '홈 화면 · 잠금 화면' : '홈 화면'} onPress={sheet(WidgetSheet, '위젯')} last />
         </Panel>
 
         {/* 학습 — 신규 단어 학습 · 단어 학습 설정을 한 판에 */}
