@@ -1,3 +1,4 @@
+/* global localStorage */
 import { useRef, useState } from 'react'
 import { Keyboard, Platform, TextInput } from 'react-native'
 import DeviceInfo from 'react-native-device-info'
@@ -91,12 +92,18 @@ function Pill({ active, children, onPress }) {
   )
 }
 
+// 읽은 답변 — 답변을 고쳐 저장하면(replied_at 이 바뀜) 다시 안 읽은 것이 된다
+const SEEN = 'hv2:supportSeen'
+const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '{}') } catch { return {} } }
+export const isReplySeen = (q) => seen()[q.id] === q.replied_at
+export const markReplySeen = (q) => { try { localStorage.setItem(SEEN, JSON.stringify({ ...seen(), [q.id]: q.replied_at })) } catch { /* noop */ } }
+
 /** 문의 한 건의 전체 내용과 답변 */
-function InquirySheet({ q, close }) {
+export function InquirySheet({ q, close, title }) {
   const box = { marginTop: u(8), padding: `${u(12)} ${u(14)}`, borderRadius: u(14), border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }
   const text = { fontSize: u(14.5), lineHeight: 1.55, color: INK }
   return (
-    <SheetFrame title={q.category_label || '내 문의'} close={close}>
+    <SheetFrame title={title || q.category_label || '내 문의'} close={close}>
       <div className="flex items-center" style={{ gap: u(8) }}>
         <Status q={q} />
         <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{dayOf(q.created_at)}</span>
@@ -161,7 +168,10 @@ export default function SupportPage({ close }) {
     }
     setBusy(false)
   }
-  const openInquiry = (q) => ov.openSheet(({ close: c }) => <InquirySheet q={q} close={c} />, { title: '내 문의', bare: true })
+  const openInquiry = (q) => {
+    if (q.reply) markReplySeen(q)
+    ov.openSheet(({ close: c }) => <InquirySheet q={q} close={c} />, { title: '내 문의', bare: true })
+  }
 
   const k = env.unit
   return (

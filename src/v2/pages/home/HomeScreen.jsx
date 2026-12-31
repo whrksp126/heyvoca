@@ -17,6 +17,7 @@ import Backdrop from './Backdrop'
 import { useNotifPrompt } from './NotifPrompt'
 import { useRelaunchGift } from './RelaunchGift'
 import { useShieldUse } from './ShieldUse'
+import { useSupportReply } from '../support/SupportReply'
 import { useWidgetPrompt } from './WidgetPrompt'
 import { Header, DailyCard, StreakCard, StatsCard, GiftBadge, BigButton, Slab } from './HomeParts'
 import { u, UNIT_STYLE, padTop, padBot } from './scale'
@@ -76,6 +77,7 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
     try { const r = await openGiftReward(lateGift ? lateGift.date : giftIdx); setOpening({ idx: giftIdx, ...r }) } catch (e) { ov.toast(e?.message || '선물을 열지 못했어요') } finally { giftBusy.current = false }
   }
   useWidgetPrompt(home?.streak, !!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers || shieldHold || !!opening)
+  useSupportReply(!!(openOnMount || openSettingsOnMount) || relaunchGift.holdOthers || shieldHold || !!opening)
   const closeGift = () => { setOpening(null); invalidateQuery(['v2', 'home']); invalidateQuery(['v2', 'me']); invalidateQuery(['v2', 'shop']) }
   useBackHandler(closeGift, !!opening)
   // 한 번도 배운 단어가 없으면 단어 학습(복습)은 잠근다 — 신규 단어 학습부터
