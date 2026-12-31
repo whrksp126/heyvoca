@@ -1,9 +1,13 @@
 // /v2/study/*
 import { v2Fetch } from './client'
-import { invalidateQuery } from './query'
+import { invalidateQuery, useQuery } from './query'
 
-export const startStudy = (mode, { force = false, ids = null, focus = null } = {}) =>
-  v2Fetch('/study/sessions', 'POST', { mode, ...(force ? { force: true } : {}), ...(ids?.length ? { ids } : {}), ...(focus ? { focus } : {}) })
+export const startStudy = (mode, { force = false, ids = null, focus = null, book = null } = {}) =>
+  v2Fetch('/study/sessions', 'POST', { mode, ...(force ? { force: true } : {}), ...(ids?.length ? { ids } : {}), ...(focus ? { focus } : {}), ...(book ? { book_id: book.id, scope: book.scope, count: book.count } : {}) })
+/** GET /v2/study/book-options?id=all|<id> → { max, counts{all,learned,new,weak} } — 단어장 골라 학습의 범위별 단어 수 */
+export const getBookOptions = (id) => v2Fetch('/study/book-options', 'GET', { id })
+/** 단어장 화면이 미리 받아 두고 시트가 바로 쓴다 */
+export const useBookOptions = (id) => useQuery(['v2', 'book-options', id], () => getBookOptions(id), { staleTime: 10000, enabled: !!id })
 /** GET /v2/study/new-candidates → { total, words[{id, word, meaning, level}] } — 아직 안 심은 단어(담은 순) */
 export const getNewCandidates = () => v2Fetch('/study/new-candidates')
 // GET 쿼리는 params 로 넘긴다(fetchDataAsync 가 URL 뒤에 '?' 를 붙인다)

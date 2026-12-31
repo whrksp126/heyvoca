@@ -54,6 +54,8 @@ export const sfx = {
   place(n = 0) {
     play((o) => { s('place', 0.9, { rate: Math.pow(2, Math.min(n, 7) / 12) })(o) })
   },
+  /** 숫자 돌리기 — 나무 톱니처럼 짧은 '톡'. up 이면 조금 높게, 열 번째마다(ten) 한 번 또렷하게. */
+  dial: (up, ten) => play((o) => { s(ten ? 'pick' : 'tap', ten ? 0.75 : 0.45, { rate: (up ? 1.12 : 0.94) * (ten ? 1.08 : 1) })(o) }),
   /** 조각 되돌리기 — 낮고 짧게. */
   unplace: cue('unplace', 0.8),
   /** 학습 완료 축하. */

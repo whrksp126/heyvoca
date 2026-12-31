@@ -22,6 +22,8 @@ export const feel = {
   fanfare: () => { sfx.fanfare(); vibe.burst() },
   pop: () => { sfx.pop() },
   match: () => { sfx.match(); vibe.correct() },
+  // 숫자 돌리기 — quiet 면 소리·진동을 건너뛴다(아주 빠를 때 뭉개지지 않게). 끝에 닿으면 묵직하게 한 번
+  dial: (up, { ten = false, end = false, quiet = false } = {}) => { if (quiet && !ten && !end) return; sfx.dial(up, ten || end); if (end) vibe.combo(8); else if (ten) vibe.stamp(); else vibe.tap() },
   unplace: () => { sfx.unplace(); vibe.tap() },
   comboMilestone: () => { sfx.comboMilestone(); vibe.reward() },
   celebrate: () => { sfx.celebrate(); vibe.burst() },

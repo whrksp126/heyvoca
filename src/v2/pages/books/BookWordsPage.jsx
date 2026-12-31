@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { memo, useCallback, useState } from 'react'
+import { FlatList } from 'react-native'
 import usePress from '../../components/usePress'
 import { useOverlay } from '../../overlay'
-import { useShopBook, useBookWords } from '../../api'
+import { useShopBook, useBookWords, useMyBooks } from '../../api'
+import { useBookOptions } from '../../api/study'
 import { renameBook, deleteBook } from '../../api/books'
 import { SheetFrame } from '../common/Sheet'
 import icSettings from '../../assets/hv/icons/settings.webp'
@@ -9,6 +11,7 @@ import Backdrop from '../home/Backdrop'
 import { INK, Slab, outlined } from '../home/HomeParts'
 import { u, UNIT_STYLE, padTop, padBot, COL } from '../home/scale'
 import { RoundBtn, IcBack } from '../common/TopBar'
+import { openBookStudy } from './BookStudySheet'
 import BuySheet from '../shop/BuySheet'
 import { coverSrc } from './covers'
 import { sensesOf } from './senses'
@@ -75,6 +78,19 @@ function WordRow({ w, last, right, dim }) {
     </div>
   )
 }
+
+const ROW_BG = 'var(--c-FFFDF8,#FFFDF8)'
+const ROW_EDGE = `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)`
+const LIST = { flex: 1 }
+
+/** 목록 한 줄 — 줄마다 따로 그리므로 상자 테두리를 첫 줄·끝 줄이 나눠 가진다 */
+const ListRow = memo(function ListRow({ w, first, last, shop }) {
+  return (
+    <div className="mx-auto" style={{ width: COL, background: ROW_BG, borderLeft: ROW_EDGE, borderRight: ROW_EDGE, borderTop: first ? ROW_EDGE : 'none', borderBottom: last ? ROW_EDGE : 'none', borderRadius: `${u(first ? 16 : 0)} ${u(first ? 16 : 0)} ${u(last ? 16 : 0)} ${u(last ? 16 : 0)}` }}>
+      <WordRow w={w} last={last} dim={shop && w.owned} right={shop && w.owned ? <Tag tone={OWNED}>보유</Tag> : null} />
+    </div>
+  )
+})
 
 const Stars = ({ n }) => (
   <span className="flex" style={{ gap: u(1.5) }} aria-label={`난이도 ${n}`}>
@@ -169,6 +185,11 @@ export default function BookWordsPage({ source, id, close }) {
   const shopQ = useShopBook(source === 'shop' ? id : null)
   const mineQ = useBookWords(source === 'mine' ? id : null)
   const d = source === 'shop' ? shopQ.data : mineQ.data
+  useBookOptions(source === 'mine' ? id : null) // '학습하기' 시트가 기다림 없이 열리게 미리
+  // 단어를 받는 동안에도 이미 아는 제목·표지·개수는 먼저 보여 준다
+  const mb = useMyBooks().data
+  const kb = source === 'mine' && mb ? (id === 'all' ? { title: '내 모든 단어', cover: null, count: mb.all_count } : mb.books?.find((b) => b.id === id)) : null
+  const known = kb || null
   const [filter, setFilter] = useState('all')
 
   const words = d?.words || []
@@ -195,6 +216,48 @@ export default function BookWordsPage({ source, id, close }) {
     <BuySheet item={{ kind: 'book', id: d.id, name: d.title, price: d.price, img: coverSrc(cover), plus: d.counts?.new ?? 0, words: words.filter((w) => !w.owned).slice(0, 10).map((w) => w.word) }} close={c} />
   ), { title: '구매', bare: true })
 
+  // 머리(단어장 정보·걸러 보기)와 꼬리는 목록과 함께 스크롤된다
+  const head = (
+    <div className="mx-auto flex flex-col" style={{ width: COL, padding: `${u(18)} 0 ${u(10)}` }}>
+      {/* 단어장 정보 */}
+      <Panel>
+        <div className="flex items-center" style={{ padding: `${u(14)} ${u(14)} ${u(14)} ${u(12)}`, gap: u(12) }}>
+          <span className="flex shrink-0 items-center justify-center" style={{ width: u(62), height: u(62) }}>{(d || known) && <Img src={coverSrc(d ? cover : known.cover)} w={58} />}</span>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span style={{ fontSize: u(18), lineHeight: 1.25 }}>{d?.title || known?.title || ' '}</span>
+            {source === 'shop' && d && (
+              <>
+                <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12), color: SUB }}>총 {d.total}단어</span>
+                <span className="flex items-center" style={{ marginTop: u(6), gap: u(8) }}>
+                  <Stars n={d.level} />
+                  <span className="flex items-center" style={{ gap: u(3), fontSize: u(16) }}><Img src={gem} w={17} />{d.price}</span>
+                </span>
+              </>
+            )}
+            {source === 'mine' && (d || known) && <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12.5), color: SUB }}>단어 {d ? words.length : known.count}개</span>}
+          </div>
+        </div>
+      </Panel>
+
+      {/* 걸러 보기 */}
+      {chips.length > 0 && <div className="flex overflow-x-auto" style={{ scrollbarWidth: 'none', marginTop: u(14), gap: u(6) }}>
+        {chips.map(([k, label]) => <Chip key={k} active={activeKey === k} onPress={() => setFilter(k)}>{label}</Chip>)}
+      </div>}
+      {shown.length === 0 && (
+        <div className="hv-body text-center" style={{ marginTop: u(10), padding: u(24), fontSize: u(13.5), color: SUB, borderRadius: u(16), background: ROW_BG, border: ROW_EDGE }}>
+          {!d ? '불러오는 중…' : source === 'mine' ? '아직 담은 단어가 없어요. 사전에서 단어를 담아 보세요!' : '해당하는 단어가 없어요'}
+        </div>
+      )}
+    </div>
+  )
+  const foot = (
+    <div className="mx-auto flex flex-col" style={{ width: COL, paddingBottom: u(20) }}>
+      {source === 'shop' && more > 0 && <span className="hv-body text-center" style={{ marginTop: u(10), fontSize: u(12.5), color: SUB }}>외 {more}개 단어가 더 들어 있어요</span>}
+    </div>
+  )
+  const count = shown.length
+  const renderItem = useCallback(({ item, index }) => <ListRow w={item} first={index === 0} last={index === count - 1} shop={source === 'shop'} />, [count, source])
+
   return (
     <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden font-hv" style={{ ...UNIT_STYLE, background: 'var(--hv-page)', color: INK }}>
       <Backdrop />
@@ -209,47 +272,23 @@ export default function BookWordsPage({ source, id, close }) {
         </div>
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex flex-col" style={{ width: COL, padding: `${u(18)} 0 ${u(20)}` }}>
-          {/* 단어장 정보 */}
-          <Panel>
-            <div className="flex items-center" style={{ padding: `${u(14)} ${u(14)} ${u(14)} ${u(12)}`, gap: u(12) }}>
-              <span className="flex shrink-0 items-center justify-center" style={{ width: u(62), height: u(62) }}>{d && <Img src={coverSrc(cover)} w={58} />}</span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span style={{ fontSize: u(18), lineHeight: 1.25 }}>{d?.title || ' '}</span>
-                {source === 'shop' && d && (
-                  <>
-                    <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12), color: SUB }}>총 {d.total}단어</span>
-                    <span className="flex items-center" style={{ marginTop: u(6), gap: u(8) }}>
-                      <Stars n={d.level} />
-                      <span className="flex items-center" style={{ gap: u(3), fontSize: u(16) }}><Img src={gem} w={17} />{d.price}</span>
-                    </span>
-                  </>
-                )}
-                {source === 'mine' && d && <span className="hv-body" style={{ marginTop: u(4), fontSize: u(12.5), color: SUB }}>단어 {words.length}개</span>}
-              </div>
-            </div>
-          </Panel>
-
-          {/* 걸러 보기 */}
-          {chips.length > 0 && <div className="flex overflow-x-auto" style={{ scrollbarWidth: 'none', marginTop: u(14), gap: u(6) }}>
-            {chips.map(([k, label]) => <Chip key={k} active={activeKey === k} onPress={() => setFilter(k)}>{label}</Chip>)}
-          </div>}
-
-          {/* 단어 목록 */}
-          <div className="overflow-hidden" style={{ marginTop: u(10), borderRadius: u(16), background: 'var(--c-FFFDF8,#FFFDF8)', border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }}>
-            {!d && <div className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>불러오는 중…</div>}
-            {d && shown.length === 0 && <div className="hv-body text-center" style={{ padding: u(24), fontSize: u(13.5), color: SUB }}>{source === 'mine' && words.length === 0 ? '아직 담은 단어가 없어요. 사전에서 단어를 담아 보세요!' : '해당하는 단어가 없어요'}</div>}
-            {shown.map((w, i) => (
-              <WordRow key={w.word} w={w} last={i === shown.length - 1} dim={source === 'shop' && w.owned}
-                right={source === 'shop' && w.owned ? <Tag tone={OWNED}>보유</Tag> : null} />
-            ))}
-          </div>
-          {source === 'shop' && more > 0 && (
-            <span className="hv-body text-center" style={{ marginTop: u(10), fontSize: u(12.5), color: SUB }}>외 {more}개 단어가 더 들어 있어요</span>
-          )}
-        </div>
+      {/* 단어가 수백 개여도 바로 열리게 — 화면에 보이는 줄만 그린다 */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <FlatList
+          style={LIST} data={shown} keyExtractor={(w, i) => `${w.id ?? w.word}-${i}`} renderItem={renderItem}
+          initialNumToRender={12} maxToRenderPerBatch={16} updateCellsBatchingPeriod={30} windowSize={11} removeClippedSubviews={false}
+          bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={head} ListFooterComponent={foot} />
       </div>
+
+      {/* 아래 고정 — 이 단어장만 학습 */}
+      {source === 'mine' && words.length > 0 && (
+        <div className="relative flex shrink-0 justify-center" style={{ padding: `${u(10)} 0 ${padBot(18)}`, background: 'linear-gradient(to bottom, rgba(var(--hv-page-rgb),0), var(--hv-page) 30%)' }}>
+          <Slab label="학습하기" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={6} radius={18} onPress={() => openBookStudy(ov, { id, title: d.title })} style={{ width: COL, height: u(60) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(21), ...outlined('var(--c-C9663F,#C9663F)', 5) }}>{id === 'all' ? '내 모든 단어 학습하기' : '이 단어장 학습하기'}</span>
+          </Slab>
+        </div>
+      )}
 
       {/* 아래 고정 — 구매 */}
       {source === 'shop' && d && (

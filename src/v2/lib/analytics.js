@@ -21,7 +21,7 @@ if (!off()) run((a) => a.setUserProperty('platform', Platform.OS === 'ios' ? 'ap
 // ───────── 화면 조회 ─────────
 const FULL = {
   상점: '/book-store', 프로필: '/mypage', '단어 사전': '/dictionary', 단어: '/dictionary', 단어장: '/vocabulary-sheets',
-  '사진으로 찾기': '/ocr', 설정: '/settings', '보카 통계': '/stats', '연속 학습': '/streak', 고객지원: '/support',
+  '사진으로 찾기': '/ocr', 설정: '/settings', '보카 통계': '/stats', '연속 학습': '/streak', 고객지원: '/support', '단어장 학습': '/take-test',
 }
 const ROUTE = { '/v2': '/home', '/v2/study': '/take-test', '/login': '/login' }
 let route = null
@@ -65,7 +65,7 @@ export function trackSignUpIfNew(user) {
 export const trackHomeStudyTap = (mode) => trackEvent('home_study_tap', { mode })
 
 // ───────── 학습 ─────────
-const TEST_TYPE = { review: 'today', new: 'plant', sentence: 'sentence' }
+const TEST_TYPE = { review: 'today', new: 'plant', sentence: 'sentence', book: 'book' }
 export const trackStudyStart = (mode, wordCnt) => trackEvent('study_start', { test_type: TEST_TYPE[mode] || mode, word_cnt: wordCnt })
 
 /** 학습 도중(phase=play) 포기하고 나갈 때 */

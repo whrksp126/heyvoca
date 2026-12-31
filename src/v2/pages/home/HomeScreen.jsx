@@ -7,6 +7,8 @@ import SettingsPage from '../settings/SettingsPage'
 import ShopPage from '../shop/ShopPage'
 import ProfilePage from '../profile/ProfilePage'
 import DictPage from '../dict/DictPage'
+import BookWordsPage from '../books/BookWordsPage'
+import { takeReturnBook } from '../../lib/returnBook'
 import StatsPage from '../stats/StatsPage'
 import { useMe, useSettings, invalidateQuery } from '../../api'
 import { useBackHandler } from '../../lib/back'
@@ -95,6 +97,15 @@ export default function HomeScreen({ home, openSettingsOnMount = false, openOnMo
   const openStreak = () => ov.openFullSheet(({ close }) => <StreakSheet streak={h.streak} close={close} />, { title: '연속 학습', bare: true })
 
   useEffect(() => {
+    // 단어장 골라 학습에서 돌아왔으면 — 공부하던 단어장을 그대로 펼쳐 둔다(뒤로 가면 단어 사전 → 홈)
+    const backTo = takeReturnBook()
+    if (backTo) {
+      setTimeout(() => {
+        ov.openFullSheet(({ close }) => <DictPage close={close} initialWord="" />, { title: '단어 사전', bare: true, instant: true })
+        ov.openFullSheet(({ close }) => <BookWordsPage source="mine" id={backTo} close={close} />, { title: '내 단어장', bare: true, instant: true })
+      }, 0)
+      return
+    }
     // ?open=… 은 '한 번만 열기' — 열기 전에 주소에서 지운다(시트가 쌓는 기록도 깨끗한 주소로 쌓이게).
     // 남겨 두면 나중에 뒤로가기로 홈에 돌아올 때마다 그 시트가 다시 열렸다(학습 그만두기 → 상점이 열려 있음).
     const w = new URLSearchParams(window.location.search).get('w') || ''

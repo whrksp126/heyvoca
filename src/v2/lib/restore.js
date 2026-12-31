@@ -11,6 +11,8 @@ export function rememberRoute(loc) { path = loc.pathname === '/v2/study' ? loc.p
 export function rememberOverlay(stack) {
   if (path !== '/v2') return
   const full = stack.find((o) => o.kind === 'full')
+  // 단어장 위에 얹은 학습 — 앱이 정리되면 학습 화면으로 바로 이어 간다
+  if (stack.some((o) => o.options?.title === '단어장 학습')) { save('/v2/study?mode=review'); return }
   const k = full && OPEN[full.options?.title]
   save(k ? `/v2?open=${k}` : '/v2')
 }

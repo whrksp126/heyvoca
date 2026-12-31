@@ -117,6 +117,36 @@ export function reviewDirector(words, opts) {
   }
 }
 
+/** 단어장 골라 학습의 문제 줄 — 고른 유형(types: mc·spell·match)만. 카드 맞추기는 4장씩, 남는 단어는 다른 유형으로 */
+function bookMain(words, dp, types) {
+  const solo = types.filter((t) => t !== 'match')
+  const useMatch = types.includes('match')
+  const out = []
+  let i = 0
+  let k = 0
+  while (i < words.length) {
+    const left = words.length - i
+    // 카드만 골랐으면 처음부터 끝까지 카드(한 장만 남지 않게 5장은 3+2), 섞어 골랐으면 두 문제마다 한 번
+    const n = !useMatch ? 0 : solo.length ? (k > 0 && k % 2 === 0 && left >= 4 && out[out.length - 1].type !== 'match' ? 4 : 0) : left === 5 ? 3 : Math.min(4, left)
+    if (n >= 2) { out.push(matchQ(words.slice(i, i + n), dp.matchDir(), dp.matchListen(n))); i += n; continue }
+    const t = solo.length ? solo[k % solo.length] : 'mc'
+    out.push(t === 'spell' ? spellQ(words[i]) : mcQ(words[i], words, 0, dp.next()))
+    i += 1; k += 1
+  }
+  return out
+}
+
+/** 단어장 골라 학습 — 처음 보는 단어(is_new)는 문제 앞에 단어 카드를 먼저 보여 준다. 틀린 단어는 맞힐 때까지 반복 */
+export function bookDirector(words, opts, types) {
+  const mixed = types.filter((t) => t !== 'match')
+  // '먼저 떠올려 보기'를 켰으면 다른 유형이 있을 때 카드 맞추기를 뺀다(단어 학습과 같은 규칙)
+  const use = opts?.recall && mixed.length ? mixed : types
+  return {
+    ...reviewDirector(words, opts),
+    initial: () => bookMain(words, dirPicker(opts), use).flatMap((q) => [...(q.type === 'match' ? q.pairs : [q.word]).filter((w) => w.is_new).map(INFO), Q(q, 'main')]),
+  }
+}
+
 /** 실전 예문 학습 — 배운 단어의 예문으로 문장 완성만(영어↔한글 번갈아) → 틀린 문장 반복 */
 export function sentenceDirector(words, opts) {
   const b = base(words)

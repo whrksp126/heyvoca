@@ -293,7 +293,9 @@ function Badge({ kind, delay }) {
   )
 }
 
-function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
+function Words({ mode, answers, seconds, onHome, onNext, known, learned, book }) {
+  const homeLabel = book ? '단어장으로' : '홈으로'
+  const nextLabel = book ? '한 번 더' : '다음 학습'
   const isNew = mode === 'new'
   const score = scoreOf(answers) // 복습(다시 풀기)은 빼고 처음 풀 때만
   // 신규 학습은 채점 표시 없이 '새로 배움 / 이미 알아요'만
@@ -353,13 +355,13 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
         {showBtns && (
           <>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-              <Slab label="홈으로" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={18} onPress={onHome} style={{ width: u(116), height: u(56) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>홈으로</span>
+              <Slab label={homeLabel} face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={18} onPress={onHome} style={{ width: u(book ? 132 : 116), height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>{homeLabel}</span>
               </Slab>
             </motion.div>
             <motion.div className="flex-1" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06, duration: 0.2 }}>
-              <Slab label="다음 학습" face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={onNext} style={{ width: '100%', height: u(56) }}>
-                <span className="flex h-full items-center justify-center" style={{ fontSize: u(22), ...outlined('var(--c-C9663F,#C9663F)', 4.5) }}>다음 학습 ›</span>
+              <Slab label={nextLabel} face="var(--c-FD9F76,#FD9F76)" edge="var(--c-D17552,#D17552)" base="var(--c-E98660,#E98660)" depth={5} radius={18} onPress={onNext} style={{ width: '100%', height: u(56) }}>
+                <span className="flex h-full items-center justify-center" style={{ fontSize: u(22), ...outlined('var(--c-C9663F,#C9663F)', 4.5) }}>{nextLabel} ›</span>
               </Slab>
             </motion.div>
           </>
@@ -374,7 +376,7 @@ function Words({ mode, answers, seconds, onHome, onNext, known, learned }) {
  *  1) 축하: 마지막 문제 화면을 어둡게 덮고 제목 팝 → 스티커 스프링(0.5→1.25→0.95→1.05→1) + 뒤 빛 + 종이조각 터짐 + 팡파레 → 노란 요약 → 결과 보기
  *  2) 단어 결과: 왼쪽 채점 표시 · 단어(아래 뜻) · 오른쪽 특별 표시(취약/완벽 암기/힌트 도움) · 홈으로 | 다음 학습
  */
-export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward, farm }) {
+export default function Result({ mode, answers, seconds, onHome, onNext, known, learned, reward, farm, book }) {
   const [step, setStep] = useState(0)
   const { total, right, rate } = scoreOf(answers)
   const perfect = right === total
@@ -403,7 +405,7 @@ export default function Result({ mode, answers, seconds, onHome, onNext, known, 
       <AnimatePresence>
         {step === 3 && achs[ai] && <AchieveSlide key={`ach${ai}`} a={achs[ai]} onContinue={() => (ai + 1 < achs.length ? setAi(ai + 1) : setStep(2))} />}
       </AnimatePresence>
-      {step === 2 && <Words mode={mode} answers={answers} seconds={seconds} onHome={onHome} onNext={onNext} known={known} learned={learned} />}
+      {step === 2 && <Words mode={mode} answers={answers} seconds={seconds} onHome={onHome} onNext={onNext} known={known} learned={learned} book={book} />}
     </div>
   )
 }

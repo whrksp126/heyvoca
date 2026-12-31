@@ -1,6 +1,6 @@
 import { saveSnap, clearSnap, peekSnap } from './learnSnap'
 import orb from '../../assets/hv/streak/orb.png'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useOverlay } from '../../overlay'
@@ -20,7 +20,7 @@ import { APP_VERSION } from '../../../utils/appMeta'
 import { Platform } from 'react-native'
 import { playShieldFx, preloadShieldFx } from '../common/ShieldFx'
 import gemIc from '../../assets/hv/profile/ic_gem.webp'
-import { newDirector, reviewDirector, sentenceDirector, rebuildFrom, dropMatch } from './session'
+import { bookDirector, newDirector, reviewDirector, sentenceDirector, rebuildFrom, dropMatch } from './session'
 import { recallApply } from '../../lib/recallSetting'
 import { canSentence } from './build'
 import { getItems, spendItem, forfeitCombo } from '../../api/items'
@@ -28,6 +28,7 @@ import { buyShop } from '../../api/shop'
 import { trackShopBuy, trackStudyAbandon, trackStudyComplete, trackStudyStart } from '../../lib/analytics'
 import GemSheet from '../shop/GemSheet'
 import ShopPage from '../shop/ShopPage'
+import { setReturnBook } from '../../lib/returnBook'
 import { setAfterBook } from '../../lib/afterBook'
 import { getMyBooks } from '../../api/books'
 import { QuizSheet } from '../settings/SettingSheets'
@@ -58,7 +59,7 @@ const STILL = { search: heySearch, wave: heyWave, puzzled: heyPuzzled }
 import icUnknown from '../../assets/hv/learn/ic_unknown.webp'
 import icHint from '../../assets/hv/learn/ic_hint.webp'
 import icComboShield from '../../assets/hv/shop/it_combo.webp'
-import { useBackHandler } from '../../lib/back'
+import { OverlayDepth, useBackHandler } from '../../lib/back'
 import { beginStudySession } from '../../../webutils/studySessionGuard'
 
 const Img = ({ src, w, style, className = '' }) => (
@@ -439,11 +440,13 @@ function ReportSheet({ close, words, send, toast }) {
 }
 
 /** 학습 준비 중 · 풀 단어 없음 · 오류 */
-function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
+function Waiting({ phase, mode, reason, book, onHome, onRetry, onMore, onShop }) {
   const isNew = mode === 'new'
   const T = {
-    loading: { title: isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'search' },
-    empty: reason === 'no_book'
+    loading: { title: book ? '단어장에서 단어를 고르는 중' : isNew ? '새 단어를 고르는 중' : mode === 'sentence' ? '예문을 고르는 중' : '오늘 볼 단어를 고르는 중', sub: '잠깐만 기다려 주세요', art: 'search' },
+    empty: reason === 'book_empty'
+      ? { title: '학습할 단어가 없어요', sub: '다른 단어를 골라 다시 시작해 봐요.', art: 'wave' }
+      : reason === 'no_book'
       ? { title: '첫 단어장을 골라 볼까요?', sub: '상점에서 마음에 드는 단어장을 데려오면\n바로 단어 학습을 시작할 수 있어요!', art: 'wave' }
       : reason === 'daily_limit_or_no_words'
       ? { title: '오늘 새 단어는 다 배웠어요', sub: '내일 또 새 단어를 준비해 둘게요.\n단어장에 단어를 더 담아도 좋아요.', art: 'wave' }
@@ -466,8 +469,8 @@ function Waiting({ phase, mode, reason, onHome, onRetry, onMore, onShop }) {
       </motion.div>
       {phase !== 'loading' && (
         <div className="relative flex" style={{ marginTop: u(28), gap: u(10) }}>
-          <Slab label="홈으로" face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={onHome} style={{ width: u(130), height: u(52) }}>
-            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>홈으로</span>
+          <Slab label={book ? '단어장으로' : '홈으로'} face="var(--c-FFFDF8,#FFFDF8)" edge="var(--c-D6C2A4,#D6C2A4)" base="var(--c-E6D5BA,#E6D5BA)" depth={5} radius={16} onPress={onHome} style={{ width: u(130), height: u(52) }}>
+            <span className="flex h-full items-center justify-center" style={{ fontSize: u(18), color: 'var(--c-7A6253,#7A6253)' }}>{book ? '단어장으로' : '홈으로'}</span>
           </Slab>
           {phase === 'empty' && reason === 'daily_limit_or_no_words' && (
             <Slab label="더 배울래요" face="var(--c-7FD3C2,#7FD3C2)" edge="var(--c-4FA896,#4FA896)" base="var(--c-63BBA9,#63BBA9)" depth={5} radius={16} onPress={onMore} style={{ width: u(150), height: u(52) }}>
@@ -598,7 +601,8 @@ function FlyOrb({ from, to, onArrive }) {
  * 위: 닫기 · 진행 · 더보기 / 가운데: 슬라이드 / 그 아래: 피드백 자리(항상 같은 높이) / 아래: 모르겠어요 · 힌트 · 채점→다음
  * 확인용: ?q=match|spell|sentence (단어 학습에서 그 유형부터 — sentence 는 실전 예문 단계부터)
  */
-export default function LearnScreen() {
+// book·close — 단어장 위에 얹어 열 때(단어장 골라 학습). 이때는 주소를 바꾸지 않고 close 로 닫는다
+export default function LearnScreen({ book = null, close = null } = {}) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
@@ -612,10 +616,14 @@ export default function LearnScreen() {
   const sidRef = useRef(null)
   const optsRef = useRef({}) // 학습 설정 — 문제 방향·듣기 문제·자동 읽기
   const wordsRef = useRef(null)
-  const makeDir = (words) => (mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current))
+  // 단어장 골라 학습 — { id, scope, count, types }. 끝나면 그 단어장으로 돌아간다
+  const bookRef = useRef(book || null)
+  const depth0 = useRef(useContext(OverlayDepth)) // 얹어 열렸을 때 이 화면의 깊이
+  const gaMode = () => (bookRef.current ? 'book' : mode)
+  const makeDir = (words) => (bookRef.current ? bookDirector(words, optsRef.current, bookRef.current.types) : mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current))
   const build = (words) => {
     wordsRef.current = words
-    const dir = mode === 'new' ? newDirector(words, optsRef.current) : mode === 'sentence' ? sentenceDirector(words, optsRef.current) : reviewDirector(words, optsRef.current)
+    const dir = makeDir(words)
     dirRef.current = dir
     const want = params.get('q')
     let items = dir.initial()
@@ -672,7 +680,8 @@ export default function LearnScreen() {
   // 배울 단어가 없을 때 — 단어장이 아예 없으면(신규 가입) '다 배웠어요'가 아니라 첫 단어장을 고르게 안내한다
   const goEmpty = async (reason) => {
     let r = reason
-    if (!MOCK_ON) { try { const b = await getMyBooks(); if (!b?.all_count) r = 'no_book' } catch { /* 원래 이유 그대로 */ } }
+    if (bookRef.current) r = 'book_empty'
+    else if (!MOCK_ON) { try { const b = await getMyBooks(); if (!b?.all_count) r = 'no_book' } catch { /* 원래 이유 그대로 */ } }
     setEmpty(r); setPhase('empty')
   }
   const start = useCallback(async (force = false, ids = null) => {
@@ -683,9 +692,10 @@ export default function LearnScreen() {
       if (import.meta.env.DEV && params.get('recall') === '1') optsRef.current.recall = true // 확인용: 먼저 떠올려 보기 켜기
       if (import.meta.env.DEV && params.get('listen') === 'all') optsRef.current._listenAll = true // 확인용: 모든 문제를 듣기로
       // 화면이 꺼진 사이 앱이 정리돼 다시 켜졌다면 — 하던 학습을 그 문제부터 이어 간다
-      const snap = !force && !ids && !location.state?.focus && !location.state?.ids ? peekSnap(mode) : null
+      const snap = !force && !ids && !location.state?.focus && !location.state?.ids && !book ? peekSnap(mode) : null
       if (snap && !(snap.uid && me.data?.id && snap.uid !== me.data.id)) {
         focusUsed.current = true
+        bookRef.current = snap.book || null
         optsRef.current = { ...optsRef.current, ...(snap.opts || {}), recall: optsRef.current.recall } // 적용 여부는 지금 설정
         wordsRef.current = snap.words
         const dir = makeDir(snap.words)
@@ -719,7 +729,7 @@ export default function LearnScreen() {
         focusUsed.current = true
         const focus = first && mode === 'review' && !ids ? location.state?.focus : null
         const fIds = first && mode === 'review' && !ids ? location.state?.ids : null
-        const res = await startStudy(mode === 'new' ? 'plant' : 'review', { force: force === true, ids: ids || fIds, focus })
+        const res = await startStudy(mode === 'new' ? 'plant' : 'review', { force: force === true, ids: ids || fIds, focus, book: bookRef.current })
         sidRef.current = res?.session_id || null
         words = res?.words || []
         // 오늘 신규 학습 개수를 채웠어도 막지 않고 이어서 배운다(데일리 챌린지에 10/5 처럼 넘쳐 보임).
@@ -735,7 +745,7 @@ export default function LearnScreen() {
       if (mode === 'sentence' && !words.some(canSentence)) { setEmpty('no_sentence'); setPhase('empty'); return }
       getItems().then((it) => { setItems(it); if (mode !== 'new') setStreak(it?.streak?.status === 'AT_RISK' ? 0 : it?.streak?.current || 0) }).catch(() => {})
       setSlides(build(words))
-      trackStudyStart(mode, words.length)
+      trackStudyStart(gaMode(), words.length)
       startAt0.current = Date.now(); qAt.current = Date.now()
       setFarm(null); homeBefore.current = null
       getHome().then((h) => { homeBefore.current = h?.streak || null }).catch(() => {})
@@ -750,7 +760,7 @@ export default function LearnScreen() {
   useEffect(() => {
     if (phase !== 'play' || !dirRef.current?.snap || !queue.length || !wordsRef.current) return
     saveSnap({
-      v: 1, mode, uid: me.data?.id || null, sid: sidRef.current, words: wordsRef.current, opts: optsRef.current,
+      v: 1, mode, book: bookRef.current, uid: me.data?.id || null, sid: sidRef.current, words: wordsRef.current, opts: optsRef.current,
       dir: dirRef.current.snap(), queue, pos, answers, run: runRef.current, doneN, doneIds: [...doneIds.current],
       chain: chainOk.current, elapsed: Date.now() - startAt0.current,
     })
@@ -790,7 +800,7 @@ export default function LearnScreen() {
     setPhase('done')
     let r = null
     if (sidRef.current) {
-      try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(mode, answers, mode === 'new' ? dirRef.current : null, me?.id) } catch { /* 결과 화면은 그대로 보여 준다 */ }
+      try { r = await completeStudy(sidRef.current); setReward(r); trackStudyComplete(gaMode(), answers, mode === 'new' ? dirRef.current : null, me?.id) } catch { /* 결과 화면은 그대로 보여 준다 */ }
     } else if (MOCK_ON) { mockStudyDone(); setReward({ gem: { before: 180, after: 185 }, achievements: [{ name: '노력왕', level: 2 }] }) } // 더미: 보석·업적 장면 확인용
     // 홈에 돌아가자마자 바뀐 값이 보이게 결과 화면을 보는 동안 미리 받아 둔다
     invalidateQuery(['v2', 'home'])
@@ -815,12 +825,20 @@ export default function LearnScreen() {
 
   const leave = useCallback(() => {
     clearSnap()
+    if (close) {
+      // '그만하기' 시트가 다 닫힌 뒤에 — 겹쳐 닫으면 뒤로가기 기록이 어긋난다
+      const shut = () => { if (ov.depth() > depth0.current) setTimeout(shut, 16); else close() }
+      shut()
+      return
+    }
+    // 앱이 정리됐다 이어 한 단어장 학습(단어장이 아래에 없다)
+    if (bookRef.current) setReturnBook(bookRef.current.id)
     if (location.state?.fromHome) navigate(-1)
     else navigate('/v2', { replace: true })
-  }, [location.state, navigate])
+  }, [location.state, navigate, close, ov])
 
   const askLeave = () => {
-    trackStudyAbandon(mode, answers.length)
+    trackStudyAbandon(gaMode(), answers.length)
     ov.openSheet(({ close }) => <ConfirmLeave close={close} onLeave={() => { close(); setTimeout(leave, 0) }} />, { title: '학습 그만하기', bare: true })
   }
   // 문제 유형 바꾸기 — 설정을 고치고, 채점 전이면 지금 문제부터 / 채점 뒤면 다음 문제부터 새 방향으로
@@ -926,7 +944,8 @@ export default function LearnScreen() {
       }
       // 언어별 전역 콤보 — 단어 학습·실전 예문의 첫 풀이(main)만(서버 v2 combo 와 같은 규칙).
       // 화면에는 안내 슬라이드(5, 그다음 10마다)와 20 이상에서 끊길 때 지키기 시트로만 드러난다.
-      if (mode === 'review' && item.role === 'main') {
+      // 단어장 골라 학습은 콤보에 넣지 않는다(같은 단어를 반복해 쌓을 수 있어서)
+      if (mode === 'review' && item.role === 'main' && !bookRef.current) {
         const prev = streak
         let n = prev
         list.forEach((x) => { n = x.ok ? n + 1 : 0 })
@@ -1122,7 +1141,7 @@ export default function LearnScreen() {
 
   if (phase === 'pick') return <PickWords data={cands} onStart={(ids) => start(false, ids)} onClose={leave} />
   if (phase === 'loading' || phase === 'empty' || phase === 'error') {
-    return <Waiting phase={phase} mode={mode} reason={empty} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)} onShop={openShop} />
+    return <Waiting phase={phase} mode={mode} reason={empty} book={!!bookRef.current} onHome={leave} onRetry={() => start(false)} onMore={() => start(true)} onShop={openShop} />
   }
 
   return (
@@ -1193,7 +1212,7 @@ export default function LearnScreen() {
 
       {/* 학습 종료 — 마지막 슬라이드 위에 축하 → 단어 목록 */}
       {phase === 'done' && (
-        <Result mode={mode} answers={answers} seconds={seconds} onHome={leave} onNext={() => start(false)} reward={reward} farm={farm}
+        <Result mode={mode} answers={answers} seconds={seconds} book={!!bookRef.current} onHome={leave} onNext={() => start(false, bookRef.current ? wordsRef.current.map((w) => w.id) : null)} reward={reward} farm={farm}
           known={mode === 'new' ? dirRef.current.known : null} learned={mode === 'new' ? dirRef.current.learned : null} />
       )}
     </div>
