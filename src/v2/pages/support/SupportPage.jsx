@@ -99,11 +99,11 @@ export const isReplySeen = (q) => seen()[q.id] === q.replied_at
 export const markReplySeen = (q) => { try { localStorage.setItem(SEEN, JSON.stringify({ ...seen(), [q.id]: q.replied_at })) } catch { /* noop */ } }
 
 /** 문의 한 건의 전체 내용과 답변 */
-export function InquirySheet({ q, close, title }) {
+function InquirySheet({ q, close }) {
   const box = { marginTop: u(8), padding: `${u(12)} ${u(14)}`, borderRadius: u(14), border: `${u(1.5)} solid var(--c-E6D8C2,#E6D8C2)` }
   const text = { fontSize: u(14.5), lineHeight: 1.55, color: INK }
   return (
-    <SheetFrame title={title || q.category_label || '내 문의'} close={close}>
+    <SheetFrame title={q.category_label || '내 문의'} close={close}>
       <div className="flex items-center" style={{ gap: u(8) }}>
         <Status q={q} />
         <span className="hv-body" style={{ fontSize: u(12.5), color: SUB }}>{dayOf(q.created_at)}</span>
